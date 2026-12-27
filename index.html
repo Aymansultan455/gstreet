@@ -239,19 +239,282 @@ body{
 #rd-stage .road-strip{margin:0 auto;touch-action:none;cursor:move}
 .rd-hint{color:#94a3b8;font-size:.78rem;margin-bottom:10px;line-height:1.6}
 .rd-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+
+/* ================= تطوير 2026-12: الهيدر الثابت والشريط والصوت ================= */
+html{overflow:visible;max-width:none}
+body{overflow-x:clip}
+.top-stack{position:sticky;top:0;z-index:1000;width:100%;align-self:stretch}
+.top-stack .master-navbar{position:static;gap:8px;padding-top:max(10px,env(safe-area-inset-top))}
+.brand-title{min-width:0;flex:1;line-height:1.4}
+.nav-side{display:flex;align-items:center;gap:10px;flex:none}
+.tk{--tk-h:38px;width:100%;position:relative;overflow:hidden;display:flex;align-items:center;flex:none;min-height:var(--tk-h);height:var(--tk-h);
+  border-top:1px solid var(--tk-bd,#334155);border-bottom:1px solid var(--tk-bd,#334155)}
+.tk[hidden]{display:none}
+.tk.at-street{position:sticky;top:var(--nav-h,60px);z-index:990}
+.tk.at-bottom{position:fixed;bottom:0;left:0;right:0;z-index:1500;height:calc(var(--tk-h) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+.tk-view{direction:ltr;overflow:hidden;width:100%;white-space:nowrap;line-height:var(--tk-h)}
+.tk-track{display:flex;width:max-content;will-change:transform}
+.tk-copy{direction:rtl;flex:none;display:flex;align-items:center}
+.tk-msg{unicode-bidi:isolate;white-space:nowrap}
+.tk-sep{display:inline-block;text-align:center;opacity:.7}
+.tk-one{direction:rtl;width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 10px;transition:opacity .35s ease;line-height:var(--tk-h)}
+.tk-one.out{opacity:0}
+
+.shop-card{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation;user-select:none;transition:transform .18s ease,box-shadow .25s ease,border-color .25s ease}
+.shop-card:active{transform:scale(.95);border-color:var(--accent-gold)}
+.shop-card:focus-within{outline:3px solid #38bdf8;outline-offset:2px}
+.shop-card:has(:focus:not(:focus-visible)){outline:none}
+.shop-status-badge{backdrop-filter:none}
+
+.fab-sound{position:fixed;right:20px;bottom:20px;width:55px;height:55px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#f59e0b,#d97706);
+  font-size:1.5rem;cursor:pointer;z-index:2000;box-shadow:0 6px 20px rgba(245,158,11,.45);display:flex;align-items:center;justify-content:center}
+.fab-sound.wait{animation:pulse 1.8s infinite}
+.fab-sound[hidden],.hdr-sound[hidden]{display:none}
+.floating-cp-btn,.fab-sound{bottom:calc(20px + var(--tk-bottom,0px))}
+.sound-hint{position:fixed;right:84px;bottom:calc(30px + var(--tk-bottom,0px));background:#0f172a;border:1px solid var(--accent-gold);border-radius:20px;padding:6px 12px;font-size:.78rem;font-weight:800;z-index:2000;pointer-events:none}
+.sound-hint[hidden]{display:none}
+.hdr-btns{display:flex;gap:8px}
+.hdr-sound{background:rgba(255,255,255,.15);border:none;width:32px;height:32px;border-radius:50%;cursor:pointer}
+
+.tk-admin .form-group input[type=checkbox]{width:auto}
+.tk-admin h4{color:var(--accent-gold);margin:14px 0 8px;font-size:.95rem}
+.tk-admin input[type=color]{height:40px;padding:2px}
+.tk-admin input[type=range]{padding:0;direction:ltr;min-height:34px}
+.tk-checks{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.86rem;font-weight:700}
+.tk-checks label{display:flex;align-items:center;gap:6px;min-height:32px;cursor:pointer}
+.tk-checks input{width:18px;height:18px}
+.tk-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:8px;margin-bottom:6px}
+.tk-row input[type=text]{flex:1;min-width:160px;padding:8px;background:#0f172a;border:1px solid #475569;color:#fff;border-radius:6px}
+.tk-row input[type=checkbox]{width:20px;height:20px}
+.tk-row.def{border-color:var(--accent-gold)}
+.tk-preview{border-radius:10px;margin-bottom:8px}
+
+@media (max-width:768px){
+  .master-navbar{padding-left:10px;padding-right:10px}
+  .brand-title{font-size:.95rem;gap:6px}
+  .top-stack .nav-live{display:flex}
+  .nav-side{flex-direction:column;gap:2px;align-items:flex-end}
+  .top-stack .nav-live{font-size:.7rem;gap:5px}
+  .cloud-pill{font-size:.62rem;padding:1px 8px}
+  .floating-cp-btn,.fab-sound{width:48px;height:48px;font-size:1.3rem}
+  .floating-cp-btn{left:12px}.fab-sound{right:12px}.sound-hint{right:68px}
+}
+@media (prefers-reduced-motion:reduce){ .shop-card:active{transform:none} }
+
+.sound-hint{animation:hintOut .4s 7s forwards}
+@keyframes hintOut{to{opacity:0;visibility:hidden}}
+
+/* ================= معالم الشارع ================= */
+.lm-card{position:relative;width:100%;min-width:0;border-radius:14px;overflow:hidden;border:2px solid var(--card-border);
+  background:linear-gradient(#1e3a5f,#35587f 70%,#4a6d8f);box-shadow:0 8px 20px rgba(0,0,0,.3);animation:cardIn .6s ease both;animation-delay:calc(var(--i,0)*90ms)}
+.lm-card.lm-s{aspect-ratio:4/3}
+.lm-card.lm-m{aspect-ratio:1/1}
+.lm-card.lm-l{aspect-ratio:3/4}
+.lm-card svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lm-label{position:absolute;top:0;left:0;right:0;padding:4px 4px 10px;text-align:center;font-weight:900;font-size:.85rem;line-height:1.35;color:#fff;
+  background:linear-gradient(rgba(0,0,0,.8),transparent);text-shadow:0 1px 3px #000;overflow-wrap:anywhere}
+.lm-label small{display:block;font-size:.72em;font-weight:700;color:#fde68a}
+.street-grid.no-anim .lm-card{animation:none}
+.street-grid.no-anim .lm-card.flash{animation:flash 1.1s ease 3}
+@media (max-width:768px){ .lm-label{font-size:.68rem} }
+
+/* ================= حالة المحل أسفل البطاقة ================= */
+.shop-foot{display:flex;flex-wrap:wrap;gap:3px;padding:3px;flex:none;background:var(--card-bg);position:relative;z-index:2}
+.shop-card .shop-foot .shop-status-badge{position:static;flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;border-radius:8px;font-size:.68rem;padding:3px 6px;line-height:1.4;white-space:nowrap}
+.shop-card .shop-foot .shop-status-badge::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff}
+.shop-card .shop-foot .btn-enter-shop{flex:999 1 64px;width:auto;border-radius:8px;white-space:nowrap;overflow:hidden}
+.shop-foot .badge-active{background:#047857;color:#fff}
+.shop-foot .badge-soon{background:#c2410c;color:#fff}
+.shop-foot .badge-paused{background:#b91c1c;color:#fff}
+@media (max-width:768px){ .shop-card .shop-foot .shop-status-badge{font-size:.6rem;padding:2px 4px} }
+
+/* ================= المعالم المتحركة ================= */
+.lm-card{justify-self:stretch}
+.lm-card .lm-label{z-index:2}
+.lm-card svg{overflow:visible}
+.lm-card .a,.lm-preview .a{animation-timing-function:linear;animation-iteration-count:infinite}
+.lm-drive{animation-name:lmDrive}
+.lm-stop{animation-name:lmStop;animation-timing-function:ease-in-out!important}
+.lm-glow{animation-name:lmGlow;animation-timing-function:ease-in-out!important}
+.lm-sway{animation-name:lmSway;animation-timing-function:ease-in-out!important;transform-box:fill-box;transform-origin:50% 100%}
+.lm-wave{animation-name:lmWave;animation-timing-function:ease-in-out!important;transform-box:fill-box;transform-origin:0 50%}
+.lm-smoke{animation-name:lmSmoke;transform-box:fill-box;transform-origin:50% 50%}
+.lm-flow{animation-name:lmFlow}
+.lm-arm{animation-name:lmArm;animation-timing-function:ease-in-out!important}
+@keyframes lmDrive{from{transform:translateX(var(--a))}to{transform:translateX(var(--b))}}
+@keyframes lmStop{0%{transform:translateX(var(--a))}32%,68%{transform:translateX(0)}100%{transform:translateX(var(--b))}}
+@keyframes lmGlow{50%{opacity:.35}}
+@keyframes lmSway{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes lmWave{50%{transform:scaleX(.82) skewY(6deg)}}
+@keyframes lmSmoke{0%{transform:translate(0,0) scale(.5);opacity:0}20%{opacity:.8}100%{transform:translate(16px,-46px) scale(1.8);opacity:0}}
+@keyframes lmFlow{to{stroke-dashoffset:-48}}
+@keyframes lmArm{0%,20%,100%{transform:rotate(0)}40%,75%{transform:rotate(68deg)}}
+.lm-card.lm-still .a,.lm-preview .lm-still .a{animation:none!important}
+.lm-card.off .a{animation-play-state:paused}
+
+.sz-stage{background:#020617;border:1px dashed #475569;border-radius:10px;padding:10px;margin:10px 0;overflow:auto;max-height:420px}
+.sz-box{display:grid;grid-template-columns:minmax(0,1fr);margin:0 auto;pointer-events:none}
+.sz-box .shop-card,.sz-box .divider-card,.sz-box .lm-card{animation:none}
+.sz-zoom{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+
+/* ================= إدارة وترتيب العناصر: صفان مطابقان للشارع ================= */
+.cp-section h3.ord-title{font-size:.95rem;margin-bottom:10px}
+.ord-grid{display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr);gap:8px;align-items:start}
+.ord-road{align-self:stretch;border-radius:6px;background:linear-gradient(#f5c518 0 0) center/2px 100% no-repeat,#090d16;border:1px solid #334155}
+.ord-col h4{font-size:.85rem;text-align:center;padding:6px;border-radius:8px 8px 0 0;background:#1e293b;border-bottom:3px solid #f59e0b}
+.ord-left h4{border-bottom-color:#38bdf8}
+.store-table.ord{margin-top:0;font-size:.78rem}
+.store-table.ord th,.store-table.ord td{padding:5px 3px;vertical-align:middle}
+.ord th:nth-child(1){width:30px}.ord th:nth-child(3){width:44px}.ord th:nth-child(4){width:52px}.ord th:nth-child(5){width:40px}.ord th:nth-child(6){width:104px}
+.ord td:nth-child(2){overflow-wrap:anywhere}
+.ord .num{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;border-radius:50%;background:#f59e0b;color:#000;font-weight:900}
+.ord-left .num{background:#38bdf8}
+.ord tr.other td{background:rgba(51,65,85,.35)}
+.ord-btns{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.ord-ic{position:relative;width:30px;height:30px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;transition:background .2s,transform .2s,border-color .2s;font-size:.85rem}
+.ord-ic svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ord-ic.edit{color:#34d399}.ord-ic.del{color:#f87171}
+.ord-ic:hover,.ord-ic:focus-visible{transform:translateY(-2px);border-color:currentColor;background:#334155}
+.ord-ic[data-tip]:hover::after,.ord-ic[data-tip]:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 5px);left:50%;transform:translateX(-50%);background:#000;color:#fff;border:1px solid #f59e0b;border-radius:6px;padding:2px 8px;font-size:.7rem;font-weight:700;white-space:nowrap;z-index:5;pointer-events:none}
+/* الشاشات الضيقة: كل عنصر بطاقة، ويبقى الصفان متجاورين */
+@media (max-width:820px){
+  .ord-grid{grid-template-columns:minmax(0,1fr) 6px minmax(0,1fr);gap:4px}
+  .store-table.ord,.ord tbody{display:block}
+  .ord thead{display:none}
+  .ord tr{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 6px;background:#1e293b;border:1px solid #334155;border-radius:10px;padding:6px 3px;margin-top:6px}
+  .ord tr.other{border-style:dashed}
+  .store-table.ord td{display:block;border:none;padding:0;background:none!important}
+  .ord td:nth-child(2){flex:1 1 calc(100% - 40px)}
+  .ord td[data-l]::before{content:attr(data-l) ": ";color:#94a3b8;font-size:.68rem}
+  .ord td:nth-child(5),.ord td:nth-child(6){flex:1 1 100%}
+  .ord td:nth-child(5) .ord-btns{gap:8px}
+}
+@media (max-width:520px){ #master-cp-modal .cp-section{padding:12px 8px} }
+
+/* ================= شريط الفاصل المتحرك داخل الشارع ================= */
+.divider-card .divider-ticker-bar{display:block;white-space:nowrap;overflow:hidden;direction:ltr;height:26px;max-height:26px;line-height:18px;padding:4px 0;font-size:.72rem;-webkit-line-clamp:unset}
+.dv-mq{display:flex;width:max-content;animation:dvMq 20s linear infinite;will-change:transform}
+.dv-mq>span{flex:none;direction:rtl;unicode-bidi:isolate;padding:0 12px}
+@keyframes dvMq{from{transform:translateX(-50%)}to{transform:translateX(0)}}
+@media (prefers-reduced-motion:reduce){
+  .divider-card .divider-ticker-bar{height:auto;max-height:44px;white-space:normal}
+  .dv-mq{display:block;width:auto}.dv-mq>span{display:block;direction:rtl;text-align:center}.dv-mq>span+span{display:none}
+}
+
+/* ================= محطة القطار الرأسية ================= */
+.lm-card.lm-rail{display:flex;flex-direction:column;background:#111827;direction:ltr}
+.lm-card.lm-rail.lm-s{aspect-ratio:3/4}.lm-card.lm-rail.lm-m{aspect-ratio:1/2}.lm-card.lm-rail.lm-l{aspect-ratio:2/5}
+.lm-card.lm-rail .lm-label{position:static;flex:none;direction:rtl;background:#0b1220;padding:4px}
+.lm-rail.np-bottom .lm-label{order:2}
+.lm-card.lm-rail.np-right,.lm-card.lm-rail.np-left{flex-direction:row}
+.lm-rail.np-right .lm-label{order:2}
+.lm-card.lm-rail.np-right .lm-label,.lm-card.lm-rail.np-left .lm-label{writing-mode:vertical-rl;display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 3px;overflow:hidden}
+.rail{position:relative;flex:1;min-height:0;min-width:0;overflow:hidden;background:repeating-linear-gradient(45deg,#3b342d 0 3px,#443c33 3px 6px)}
+.rail-plat{position:absolute;top:0;bottom:0;width:12%;background:repeating-linear-gradient(0deg,#9ca3af 0 22px,#8b929c 22px 23px)}
+.rail-plat.l{left:0;border-right:3px solid #facc15}.rail-plat.r{right:0;border-left:3px solid #facc15}
+.rail-plat.c{left:46%;width:8%;border-left:2px solid #facc15;border-right:2px solid #facc15}
+.rail-track{position:absolute;top:0;bottom:0;width:28%;background:repeating-linear-gradient(0deg,#7a5a3a 0 5px,transparent 5px 13px)}
+.rail-track.t2{left:15%}.rail-track.t1{right:15%}
+.rail-track i{position:absolute;top:0;bottom:0;width:7%;min-width:2px;background:linear-gradient(90deg,#f1f5f9,#64748b)}
+.rail-track i:first-child{left:18%}.rail-track i:last-child{right:18%}
+.rail-run{position:absolute;inset:0;transform:translateY(calc((100% - var(--len)) / 2));animation-name:railDown;pointer-events:none}
+.rail-run.up{animation-name:railUp}
+.rail-train{position:absolute;top:0;height:var(--len);left:calc(50% - var(--wid) / 2);width:var(--wid);display:flex;flex-direction:column;gap:1.5%}
+.rail-run.up .rail-train{flex-direction:column}
+.rail-car{flex:1;min-height:0;position:relative;border-radius:18%/8%;background:linear-gradient(90deg,rgba(0,0,0,.35),rgba(255,255,255,.18) 45%,rgba(0,0,0,.35)),var(--c);box-shadow:0 3px 6px rgba(0,0,0,.5)}
+.rail-car::before{content:"";position:absolute;left:24%;right:24%;top:14%;bottom:14%;border-radius:4px;background:repeating-linear-gradient(0deg,rgba(255,255,255,.55) 0 5px,transparent 5px 10px)}
+.rail-run.down .rail-car:last-child,.rail-run.up .rail-car:first-child{border-radius:45% 45% 18% 18%/22% 22% 8% 8%}
+.rail-run.up .rail-car:first-child::after,.rail-run.down .rail-car:last-child::after{content:"";position:absolute;left:22%;right:22%;height:9%;border-radius:4px;background:#bae6fd;box-shadow:0 0 8px #fde68a}
+.rail-run.up .rail-car:first-child::after{top:5%}.rail-run.down .rail-car:last-child::after{bottom:5%}
+@keyframes railDown{from{transform:translateY(calc(-1 * var(--len)))}to{transform:translateY(100%)}}
+@keyframes railUp{from{transform:translateY(100%)}to{transform:translateY(calc(-1 * var(--len)))}}
+@media (max-width:768px){ .lm-card.lm-rail .lm-label{font-size:.68rem} }
+
+/* ================= الروابط الذكية ================= */
+a.slink{color:inherit;text-decoration:underline;text-decoration-color:#38bdf8;text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer;-webkit-tap-highlight-color:rgba(56,189,248,.35);transition:color .2s,filter .2s,text-shadow .2s}
+a.slink::after{content:"↗";display:inline-block;font-size:.68em;margin-inline-start:2px;color:#38bdf8;text-decoration:none}
+a.slink:hover,a.slink:focus-visible{color:#7dd3fc;filter:brightness(1.2);text-shadow:0 0 8px rgba(56,189,248,.9)}
+.btn-enter-shop a.slink:hover{color:#0c4a6e;text-shadow:none}
+svg a.slink{cursor:pointer}
+svg a.slink text{text-decoration:underline}
+svg a.slink:hover text,svg a.slink:focus-visible text{fill:#38bdf8}
+#street a.road-label.slink{pointer-events:auto}
+a.road-label.slink::after{content:none}
+.divider-ticker-bar:has(a.slink):hover .dv-mq,.divider-ticker-bar:has(a.slink):active .dv-mq{animation-play-state:paused}
+.sz-box a,#rd-stage a,#tk-preview a{pointer-events:none}
+.app-ext{color:#fff;font-size:.74rem;background:rgba(255,255,255,.15);padding:5px 10px;border-radius:16px;text-decoration:none;white-space:nowrap}
+.app-ext[hidden]{display:none}
+body.picking #street [data-lk],body.picking [data-stext] [data-lk],body.picking .top-stack [data-lk],body.picking .footer [data-lk]{outline:2px dashed #38bdf8;outline-offset:2px;cursor:crosshair;pointer-events:auto}
+body.picking .road-label{pointer-events:auto}
+.pick-bar{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:25000;background:#0c4a6e;border:2px solid #38bdf8;border-radius:30px;padding:8px 14px;display:flex;gap:10px;align-items:center;font-weight:800;font-size:.85rem;width:max-content;max-width:94vw}
+.pick-bar[hidden]{display:none}
+.lk-url{direction:ltr;text-align:left}
+
+/* ================= نوافذ الحوار (تعمل داخل الإطارات) ================= */
+.ui-dlg{position:fixed;inset:0;z-index:30000;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px}
+.ui-box{background:#1e293b;border:1px solid var(--accent-gold);border-radius:16px;padding:18px;width:100%;max-width:340px;max-height:100%;overflow:auto}
+.ui-box p{font-weight:700;line-height:1.7;margin-bottom:12px;white-space:pre-line}
+.ui-box input{width:100%;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#fff;margin-bottom:12px;font-size:1rem}
+.ui-row{display:flex;gap:8px;justify-content:center}
+
+/* ================= تخطيط المعالم الرأسي والأفقي ================= */
+.lm-card.lm-fx,.lm-card.lm-rail.lm-fx{display:flex;flex-direction:column;container-type:inline-size;min-width:0;min-height:0;justify-self:center}
+.lm-card.lm-fx .lm-label{position:static;flex:none;background:#0b1220;padding:4px 6px;font-size:clamp(.66rem,5cqi,1.4rem)}
+.lm-art{position:relative;flex:1;min-height:0}
+.lm-card.lm-rail.lm-fx.lm-rail-v.np-right,.lm-card.lm-rail.lm-fx.lm-rail-v.np-left{flex-direction:row}
+.lm-rail-h .rail-plat{left:0;right:0;width:auto;height:12%;background:repeating-linear-gradient(90deg,#9ca3af 0 22px,#8b929c 22px 23px)}
+.lm-rail-h .rail-plat.l{top:0;bottom:auto;border:0;border-bottom:3px solid #facc15}
+.lm-rail-h .rail-plat.r{top:auto;bottom:0;border:0;border-top:3px solid #facc15}
+.lm-rail-h .rail-plat.c{top:46%;height:8%;left:0;border:0;border-top:2px solid #facc15;border-bottom:2px solid #facc15}
+.lm-rail-h .rail-track{left:0;right:0;top:auto;bottom:auto;width:auto;height:28%;background:repeating-linear-gradient(90deg,#7a5a3a 0 5px,transparent 5px 13px)}
+.lm-rail-h .rail-track.t2{left:0;top:15%}.lm-rail-h .rail-track.t1{right:0;bottom:15%}
+.lm-rail-h .rail-track i{left:0;right:0;top:auto;bottom:auto;width:auto;min-width:0;height:7%;min-height:2px;background:linear-gradient(#f1f5f9,#64748b)}
+.lm-rail-h .rail-track i:first-child{left:0;top:18%}.lm-rail-h .rail-track i:last-child{right:0;bottom:18%}
+.lm-rail-h .rail-run{transform:translateX(calc((100% - var(--len)) / 2));animation-name:railRight}
+.lm-rail-h .rail-run.up{animation-name:railLeft}
+.lm-rail-h .rail-train,.lm-rail-h .rail-run.up .rail-train{top:calc(50% - var(--wid) / 2);left:0;height:var(--wid);width:var(--len);flex-direction:row;gap:1%}
+.lm-rail-h .rail-car{min-width:0;border-radius:8%/18%;background:linear-gradient(rgba(0,0,0,.35),rgba(255,255,255,.18) 45%,rgba(0,0,0,.35)),var(--c)}
+.lm-rail-h .rail-car::before{left:12%;right:12%;top:24%;bottom:24%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 5px,transparent 5px 10px)}
+.lm-rail-h .rail-run.down .rail-car:last-child,.lm-rail-h .rail-run.up .rail-car:first-child{border-radius:8%/18%}
+.lm-rail-h .rail-run.down .rail-car:last-child{border-radius:8% 45% 45% 8%/18% 22% 22% 18%}
+.lm-rail-h .rail-run.up .rail-car:first-child{border-radius:45% 8% 8% 45%/22% 18% 18% 22%}
+.lm-rail-h .rail-run.up .rail-car:first-child::after,.lm-rail-h .rail-run.down .rail-car:last-child::after{top:22%;bottom:22%;left:auto;right:auto;width:9%;height:auto}
+.lm-rail-h .rail-run.up .rail-car:first-child::after{left:5%}.lm-rail-h .rail-run.down .rail-car:last-child::after{right:5%}
+@keyframes railRight{from{transform:translateX(calc(-1 * var(--len)))}to{transform:translateX(100%)}}
+@keyframes railLeft{from{transform:translateX(100%)}to{transform:translateX(calc(-1 * var(--len)))}}
+.lmw-wrap{position:absolute;left:0;right:0;display:flex;justify-content:center;z-index:4;pointer-events:none}
+.lmw-wrap>.lm-card{pointer-events:auto;flex:none}
+.street-grid.no-anim .lmw-wrap>.lm-card{animation:none}
+.lmw-slot{width:100%}
+.num-step{display:flex;gap:4px}
+.num-step input{min-width:0;text-align:center;direction:ltr}
+.num-step button{flex:none;width:40px}
+#lm-preview{max-width:none}
+
+/* ================= داخل Google Sites والإطارات ================= */
+html.embedded .hero{padding-top:14px}
+html.embedded .neon{font-size:clamp(1.7rem,6vw,3rem)}
+.embed-note{background:#0c4a6e;border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:.82rem;font-weight:700}
+.embed-note a{color:#7dd3fc}
+@media (max-width:360px){:root{--road-w:60px;--sw:7px}.street-container{padding-left:4px;padding-right:4px}}
 </style>
 </head>
 <body>
 
+<div class="top-stack" id="top-stack">
 <div class="master-navbar">
   <div class="brand-title"><span>🏪</span><span id="brand-header-text">الشارع الكبير - شارع المحطة</span></div>
-  <div style="display:flex;align-items:center;gap:12px">
+  <div class="nav-side">
     <div class="nav-live"><span class="live-dot"></span><span id="nav-open-count">—</span></div>
     <span id="cloud-status" class="cloud-pill">☁️ ...</span>
   </div>
 </div>
+<div class="tk" id="main-ticker" role="marquee" hidden></div>
+</div>
 
-<div class="floating-cp-btn" id="cp-open-btn" title="لوحة تحكم المشروع">⚙️</div>
+<div class="floating-cp-btn" id="cp-open-btn" title="لوحة تحكم المشروع" role="button" tabindex="0" aria-label="لوحة تحكم المشروع">⚙️</div>
+<button type="button" class="fab-sound" id="sound-fab" data-sound-btn>🔈</button>
+<div class="sound-hint" id="sound-hint">المس الشاشة لتشغيل صوت الشارع</div>
 
 <div id="storage-banner" style="display:none;width:100%;max-width:1100px;background:#7f1d1d;color:#fff;padding:10px 14px;font-size:.82rem;line-height:1.7;font-weight:700;text-align:center;position:relative">
   ⚠️ هذا الرابط لا يحفظ التعديلات بعد إغلاق الصفحة (مثل فتح الملف مباشرة من واتساب). احفظ الملف على الهاتف وافتحه من متصفح Chrome، أو ارفعه على استضافة مثل Netlify. التعديلات تظهر الآن لكنها ستضيع عند إغلاق الصفحة.
@@ -259,12 +522,10 @@ body{
 </div>
 
 <header class="hero">
-  <div class="hero-badge">🌍 منصة المحلات</div>
+  <div class="hero-badge" data-stext="badge">🌍 منصة المحلات</div>
   <h1 class="neon" id="hero-title">الشارع الكبير</h1>
-  <p class="hero-sub">جولة في شارع الجمهورية تسوّق واعرف الأسعار والعروض واطلب عبر الواتساب بضغطة زر</p>
+  <p class="hero-sub" data-stext="hero-sub">جولة في شارع الجمهورية تسوّق واعرف الأسعار والعروض واطلب عبر الواتساب بضغطة زر</p>
 </header>
-
-<div class="ticker"><span class="ticker-track" id="ticker-track"></span></div>
 
 <main class="street-container" id="street">
   <div class="street-grid">
@@ -281,14 +542,14 @@ body{
   </div>
 </main>
 
-<footer class="footer">تصميم وتطوير: <b>AS-ayman</b></footer>
+<footer class="footer">تصميم وتطوير: <b data-stext="footer">AS-ayman</b></footer>
 
 <!-- App Modal -->
 <div class="modal-backdrop" id="app-modal">
   <div class="app-window-modal">
     <div class="app-window-header">
       <span id="app-modal-title">المحل</span>
-      <button class="close-app-btn" id="app-close-btn">✕</button>
+      <div class="hdr-btns"><a id="app-ext" class="app-ext" target="_blank" rel="noopener noreferrer" hidden>فتح في تبويب ↗</a><button type="button" class="hdr-sound" data-sound-btn>🔈</button><button class="close-app-btn" id="app-close-btn" aria-label="إغلاق">✕</button></div>
     </div>
     <iframe id="app-iframe" title="تطبيق المحل"></iframe>
   </div>
@@ -299,10 +560,25 @@ body{
   <div class="cp-container">
     <div class="cp-header">
       <h2>⚙️ لوحة تحكم مدير المشروع</h2>
-      <button class="close-app-btn" onclick="closeMasterCP()">✕</button>
+      <button class="close-app-btn" onclick="closeMasterCP()" aria-label="إغلاق">✕</button>
     </div>
 
     <div id="cp-storage-note" style="display:none;background:#7f1d1d;color:#fff;padding:10px 14px;border-radius:10px;margin-bottom:16px;font-size:.85rem;line-height:1.7;"></div>
+    <div class="cp-section" id="lk-section">
+      <h3>🔗 الروابط الذكية على النصوص</h3>
+      <p class="rd-hint">اختر أي نص في الشارع واربطه برابط. النص الذي ليس له رابط يبقى عادياً.</p>
+      <div class="rd-actions" style="margin:0 0 10px"><button type="button" class="btn-action-cp" style="background:#0284c7" onclick="LinksAdmin.pick()">👆 حدّد النص من الشارع</button></div>
+      <div class="form-grid">
+        <div class="form-group"><label>النص:</label><select id="lk-key"></select></div>
+        <div class="form-group"><label>الرابط URL:</label><input type="text" id="lk-url" class="lk-url" placeholder="https://..." inputmode="url" autocomplete="off"></div>
+        <div class="form-group"><label>أو رابط داخلي:</label><select id="lk-internal"></select></div>
+        <div class="form-group"><label>طريقة الفتح:</label><select id="lk-target"><option value="new">تبويب جديد</option><option value="app">داخل التطبيق</option></select></div>
+      </div>
+      <p class="rd-hint">«داخل التطبيق» يعمل فقط مع المواقع التي تسمح بالتضمين (مواقع مثل فيسبوك وجوجل تمنعه)، وزر «فتح في تبويب» يظهر دائماً أعلى النافذة.</p>
+      <div class="rd-actions"><button type="button" class="btn-action-cp" onclick="LinksAdmin.save()">حفظ الرابط 💾</button><button type="button" class="btn-action-cp btn-warning-cp" onclick="LinksAdmin.test()">تجربة</button><button type="button" class="btn-action-cp btn-danger-cp" onclick="LinksAdmin.remove()">إزالة الرابط</button></div>
+      <div class="rd-list" id="lk-list"></div>
+    </div>
+
     <div class="cp-section">
       <h3>🏷️ اسم المشروع</h3>
       <div class="form-grid"><div class="form-group"><label>اسم المشروع:</label><input type="text" id="cp-project-name"></div></div>
@@ -324,6 +600,58 @@ body{
       <h3>🔑 كلمة سر لوحة التحكم العامة</h3>
       <div class="form-grid"><div class="form-group"><label>كلمة السر:</label><input type="text" id="cp-master-pass"></div></div>
       <button class="btn-action-cp btn-warning-cp" onclick="saveMasterPass()">تحديث كلمة السر 🔐</button>
+    </div>
+
+    <div class="cp-section tk-admin" id="tk-admin">
+      <h3>📢 إعدادات الشريط النصي المتحرك — Ticker Control Center</h3>
+      <p class="rd-hint">المعاينة تتغير فوراً، ولا يرى الزوار شيئاً إلا بعد الضغط على «حفظ».</p>
+      <div class="tk tk-preview" id="tk-preview"></div>
+      <div class="rd-actions" style="margin-bottom:10px"><button type="button" class="btn-action-cp" onclick="TickerAdmin.save()">حفظ الشريط 💾</button></div>
+      <h4>✍️ الرسائل</h4>
+      <div class="tk-row"><input type="text" id="tk-new" placeholder="اكتب رسالة جديدة..."><button type="button" class="btn-action-cp" onclick="TickerAdmin.add()">➕ إضافة</button></div>
+      <div class="rd-actions" style="margin:0 0 8px"><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('🔥')">🔥</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('🎉')">🎉</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('🛍️')">🛍️</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('📢')">📢</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('⭐')">⭐</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('🚚')">🚚</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('💰')">💰</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('📲')">📲</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('✨')">✨</button><button type="button" class="rd-btn" onclick="TickerAdmin.emoji('❤️')">❤️</button></div>
+      <div id="tk-msgs"></div>
+      <div class="tk-checks"><label><input type="checkbox" data-k="includeAuto"> إظهار أسماء المحلات والعروض تلقائياً</label></div>
+      <h4>👁 الظهور والمكان</h4>
+      <div class="tk-checks"><label><input type="checkbox" data-k="enabled"> تشغيل الشريط</label><label><input type="checkbox" data-k="showMobile"> يظهر على الهاتف</label><label><input type="checkbox" data-k="showDesktop"> يظهر على الكمبيوتر</label><label><input type="checkbox" data-k="sticky"> ثابت أثناء التمرير</label></div>
+      <div class="form-grid" style="margin-top:8px">
+        <div class="form-group"><label>مكان الشريط:</label><select data-k="position"><option value="header">أسفل العنوان مباشرة</option><option value="street">فوق المحلات</option><option value="bottom">أسفل الشاشة</option></select></div>
+        <div class="form-group"><label>مسافة خارجية أعلى: <b data-out="mt"></b> px</label><input type="range" data-k="mt" min="0" max="60"></div><div class="form-group"><label>مسافة خارجية أسفل: <b data-out="mb"></b> px</label><input type="range" data-k="mb" min="0" max="60"></div>
+      </div>
+      <h4>🏃 الحركة</h4>
+      <div class="tk-checks"><label><input type="checkbox" data-k="moving"> الحركة تعمل</label><label><input type="checkbox" data-k="hoverPause"> إيقاف مؤقت عند اللمس أو مرور الماوس</label></div>
+      <div class="form-grid" style="margin-top:8px">
+        <div class="form-group"><label>نمط الحركة:</label><select data-k="mode"><option value="scroll">تمرير متواصل</option><option value="rotate">رسالة بعد رسالة</option><option value="static">ثابت (الرسالة الافتراضية)</option></select></div>
+        <div class="form-group"><label>اتجاه الحركة:</label><select data-k="direction"><option value="ltr">من اليسار إلى اليمين</option><option value="rtl">من اليمين إلى اليسار</option></select></div>
+        <div class="form-group"><label>سرعة جاهزة:</label><select onchange="if(this.value){var r=this.closest('.form-grid').querySelector('[data-k=speed]');r.value=this.value;r.dispatchEvent(new Event('input',{bubbles:true}));}"><option value="">مخصصة</option><option value="40">بطيئة</option><option value="70">متوسطة</option><option value="140">سريعة</option></select></div>
+        <div class="form-group"><label>السرعة: <b data-out="speed"></b> px/ث</label><input type="range" data-k="speed" min="15" max="300"></div><div class="form-group"><label>مدة ظهور الرسالة (نمط رسالة بعد رسالة): <b data-out="duration"></b> ث</label><input type="range" data-k="duration" min="2" max="30"></div><div class="form-group"><label>المسافة بين الرسائل: <b data-out="gap"></b> px</label><input type="range" data-k="gap" min="8" max="200"></div>
+        <div class="form-group"><label>الرمز الفاصل:</label><input type="text" data-k="sep" maxlength="4"></div>
+      </div>
+      <h4>🎨 التصميم</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>نوع الخط:</label><select data-k="font" id="tk-font"></select></div>
+        <div class="form-group"><label>سمك الخط:</label><select data-k="weight"><option value="400">عادي</option><option value="700">عريض</option><option value="800">عريض جداً</option><option value="900">أثقل</option></select></div>
+        <div class="form-group"><label>حجم الخط: <b data-out="size"></b> px</label><input type="range" data-k="size" min="10" max="32"></div><div class="form-group"><label>لون النص:</label><input type="color" data-k="color"></div><div class="form-group"><label>لون خلفية الشريط:</label><input type="color" data-k="bg"></div><div class="form-group"><label>لون الحدود:</label><input type="color" data-k="border"></div>
+        <div class="form-group"><label>ارتفاع الشريط: <b data-out="height"></b> px</label><input type="range" data-k="height" min="24" max="80"></div><div class="form-group"><label>المسافة الداخلية الجانبية: <b data-out="padX"></b> px</label><input type="range" data-k="padX" min="0" max="60"></div>
+        <div class="form-group"><label>محاذاة النص (للثابت ورسالة بعد رسالة):</label><select data-k="align"><option value="center">وسط</option><option value="right">يمين</option><option value="left">يسار</option></select></div>
+      </div>
+      <div class="rd-actions">
+        <button type="button" class="btn-action-cp" onclick="TickerAdmin.save()">حفظ الشريط 💾</button>
+        <button type="button" class="btn-action-cp btn-warning-cp" onclick="TickerAdmin.restore()">↩ استرجاع الإعدادات السابقة</button>
+        <button type="button" class="btn-action-cp btn-danger-cp" onclick="TickerAdmin.reset()">الشكل الافتراضي</button>
+      </div>
+    </div>
+
+    <div class="cp-section tk-admin">
+      <h3>🔊 إعدادات الصوت</h3>
+      <div class="tk-checks"><label><input type="checkbox" id="au-enabled"> تشغيل الأصوات للزوار</label></div>
+      <div class="form-grid" style="margin-top:8px">
+        <div class="form-group"><label>مستوى صوت الشارع:</label><input type="range" id="au-street-vol" min="0" max="100"></div>
+        <div class="form-group"><label>مستوى موسيقى المحلات:</label><input type="range" id="au-shop-vol" min="0" max="100"></div>
+        <div class="form-group"><label>رابط تسجيل صوت الشارع (اختياري MP3):</label><input type="text" id="au-street-url" placeholder="اتركه فارغاً للصوت المدمج" dir="ltr"></div>
+        <div class="form-group"><label>رابط موسيقى المحلات (اختياري MP3):</label><input type="text" id="au-shop-url" placeholder="اتركه فارغاً للموسيقى المدمجة" dir="ltr"></div>
+      </div>
+      <button type="button" class="btn-action-cp" onclick="Sound.saveAdmin()">حفظ الصوت 💾</button>
     </div>
 
     <div class="cp-section" id="cp-roads-section">
@@ -423,6 +751,75 @@ body{
       <button class="btn-action-cp" onclick="addNewDivider()">إضافة الفاصل 🌟</button>
     </div>
 
+    <div class="cp-section" id="lm-section">
+      <h3>🏙️ معالم الشارع</h3>
+      <p class="rd-hint">أضف محطة قطار أو موقف أتوبيسات أو مسجداً أو أرضاً فضاء أو عمارة سكنية على أي جانب. لا تتغير المحلات ولا أعدادها.</p>
+      <input type="hidden" id="lm-id">
+      <div class="form-grid">
+        <div class="form-group"><label>النوع:</label><select id="lm-kind"></select></div>
+        <div class="form-group"><label>الجانب:</label><select id="lm-side" onchange="Landmarks.fillAfter('$')"><option value="right">الصف الأيمن</option><option value="left">الصف الأيسر</option></select></div>
+        <div class="form-group"><label>المكان في الصف:</label><select id="lm-after"></select></div>
+        <div class="form-group lm-auto"><label>الحجم:</label><select id="lm-size"><option value="s">صغير</option><option value="m" selected>متوسط</option><option value="l">كبير</option></select></div>
+        <div class="form-group"><label>الاسم (اختياري):</label><input type="text" id="lm-title" placeholder="مثال: محطة القلج" maxlength="40"></div>
+        <div class="form-group"><label>سطر إضافي (اختياري):</label><input type="text" id="lm-desc" maxlength="40"></div>
+        <div class="form-group lm-generic"><label>حجم المبنى: <b id="lm-bscale-out">100</b>%</label><input type="range" id="lm-bscale" min="60" max="140" value="100" dir="ltr"></div>
+        <div class="form-group lm-generic"><label>سرعة الحركة: <b id="lm-speed-out">1.00</b>×</label><input type="range" id="lm-speed" min="25" max="300" value="100" dir="ltr"></div>
+        <div class="form-group lm-generic"><label>اتجاه الحركة:</label><select id="lm-dir"><option value="rtl">من اليمين إلى اليسار</option><option value="ltr">من اليسار إلى اليمين</option></select></div>
+        
+      </div>
+      <h4 style="color:var(--accent-gold);margin:8px 0">📐 اتجاه العرض والمساحة</h4>
+      <div class="form-grid">
+        <div class="form-group"><label>اتجاه ظهور المعلم:</label><select id="lm-layout"><option value="auto">التصميم الأصلي</option><option value="v">رأسي (Vertical)</option><option value="h">أفقي (Horizontal)</option></select></div>
+        <div class="form-group lm-manual"><label>النطاق:</label><select id="lm-span"><option value="col">داخل الصف</option><option value="street">بعرض الشارع كله</option></select></div>
+        <div class="form-group lm-manual"><label>العرض Width (px) — فارغ = كامل:</label><div class="num-step"><button type="button" class="rd-btn" aria-label="تقليل العرض" onclick="Landmarks.stepDim('lm-bw',-10)">−</button><input type="number" id="lm-bw" min="0" inputmode="numeric"><button type="button" class="rd-btn" aria-label="زيادة العرض" onclick="Landmarks.stepDim('lm-bw',10)">+</button></div></div>
+        <div class="form-group lm-manual"><label>الارتفاع Height (px) — فارغ = تلقائي:</label><div class="num-step"><button type="button" class="rd-btn" aria-label="تقليل الارتفاع" onclick="Landmarks.stepDim('lm-bh',-10)">−</button><input type="number" id="lm-bh" min="0" inputmode="numeric"><button type="button" class="rd-btn" aria-label="زيادة الارتفاع" onclick="Landmarks.stepDim('lm-bh',10)">+</button></div></div>
+      </div>
+      <p class="rd-hint lm-manual">العرض لا يتجاوز المساحة المتاحة على الجهاز حتى لا يُقص المعلم (داخل الصف أو عرض الشارع).</p>
+      <div class="tk-checks"><label><input type="checkbox" id="lm-def"> اجعل هذا التخطيط الافتراضي لهذا النوع</label></div>
+      <div class="rd-actions" style="margin:6px 0 10px"><button type="button" class="rd-btn" onclick="Landmarks.resetLayout()">↩ استعادة الأبعاد الافتراضية</button></div>
+      <div id="lm-rail-box">
+        <h4 style="color:var(--accent-gold);margin:8px 0">🚆 محطة القطار</h4>
+        <div class="form-grid">
+          <div class="form-group"><label>سرعة القطار الأيمن: <b id="lm-s1-out">1.00</b>×</label><input type="range" id="lm-s1" min="25" max="300" value="100" dir="ltr"></div>
+          <div class="form-group"><label>اتجاه القطار الأيمن:</label><select id="lm-d1"><option value="down" selected>من أعلى إلى أسفل</option><option value="up">من أسفل إلى أعلى</option></select></div>
+          <div class="form-group"><label>سرعة القطار الأيسر: <b id="lm-s2-out">1.00</b>×</label><input type="range" id="lm-s2" min="25" max="300" value="100" dir="ltr"></div>
+          <div class="form-group"><label>اتجاه القطار الأيسر:</label><select id="lm-d2"><option value="down">من أعلى إلى أسفل</option><option value="up" selected>من أسفل إلى أعلى</option></select></div>
+          <div class="form-group"><label>موضع الاسم:</label><select id="lm-npos"><option value="top">أعلى المحطة</option><option value="bottom">أسفل المحطة</option><option value="right">رأسي على اليمين</option><option value="left">رأسي على اليسار</option></select></div>
+          <div class="form-group lm-auto"><label>عرض المحطة (% من الصف): <b id="lm-w-out">100</b></label><input type="range" id="lm-w" min="30" max="100" value="100" dir="ltr"></div>
+          <div class="form-group lm-auto"><label>ارتفاع المحطة (px): <b id="lm-h-out">300</b></label><input type="range" id="lm-h" min="120" max="1500" value="300" dir="ltr"></div>
+          <div class="form-group"><label>عرض القطارين %: <b id="lm-vw-out">100</b></label><input type="range" id="lm-vw" min="50" max="180" value="100" dir="ltr"></div>
+          <div class="form-group"><label>طول القطارين %: <b id="lm-vh-out">100</b></label><input type="range" id="lm-vh" min="50" max="180" value="100" dir="ltr"></div>
+        </div>
+        <p class="rd-hint lm-auto">لمحطة أعرض من الصف: كبّر «عرض صف المحلات» في قسم الأحجام (على الكمبيوتر).</p>
+        <button type="button" class="rd-btn lm-auto" onclick="Landmarks.resetSize()">↩ الحجم الافتراضي للمحطة</button>
+      </div>
+      <div class="tk-checks"><label><input type="checkbox" id="lm-on" checked> تشغيل الحركة</label><label><input type="checkbox" id="lm-same"> طبّق إعدادات الحركة على كل المعالم من نفس النوع</label></div>
+      <h4 style="color:var(--accent-gold);margin-top:10px">👁 معاينة مباشرة</h4>
+      <div class="sz-stage"><div class="sz-box lm-preview" id="lm-preview"></div></div>
+      <div class="rd-actions"><button type="button" class="btn-action-cp" id="lm-save" onclick="Landmarks.save()">إضافة المعلم ➕</button><button type="button" class="btn-action-cp btn-danger-cp" id="lm-cancel" onclick="Landmarks.reset()">إلغاء</button></div>
+      <div class="rd-list" id="lm-list"></div>
+    </div>
+
+    <div class="cp-section" id="sz-section">
+      <h3>📐 التحكم في أحجام العناصر</h3>
+      <p class="rd-hint">اختر نوعاً كاملاً أو عنصراً منفرداً، عدّل وشاهد المعاينة، ثم اضغط حفظ. العرض لا يتجاوز عرض الصف حتى لا تتداخل العناصر.</p>
+      <div class="form-group"><label>العنصر:</label><select id="sz-target"></select></div>
+      <div class="sz-zoom"><button type="button" class="rd-btn" onclick="Sizes.zoom(1.05)">🔍➕ تكبير 5%</button><button type="button" class="rd-btn" onclick="Sizes.zoom(0.95)">🔍➖ تصغير 5%</button></div>
+      <div class="form-grid">
+        <div class="form-group"><label id="sz-w-label">العرض</label><input type="number" id="sz-w" inputmode="numeric"></div>
+        <div class="form-group"><label id="sz-h-label">الارتفاع</label><input type="number" id="sz-h" inputmode="numeric"></div>
+      </div>
+      <div id="sz-veh"><h4 style="color:var(--accent-gold);margin-bottom:8px" id="sz-veh-title"></h4><div class="form-grid">
+        <div class="form-group"><label>العرض % (50 - 180)</label><input type="number" id="sz-vw" min="50" max="180"></div>
+        <div class="form-group"><label>الارتفاع % (50 - 180)</label><input type="number" id="sz-vh" min="50" max="180"></div>
+      </div></div>
+      <div class="tk-checks" id="sz-clear-box"><label><input type="checkbox" id="sz-clear"> وحّد الحجم (ألغِ الأحجام الفردية لهذا النوع)</label></div>
+      <div class="sz-stage"><div class="sz-box" id="sz-preview"></div></div>
+      <div class="rd-actions"><button type="button" class="btn-action-cp" onclick="Sizes.save()">حفظ الحجم 💾</button><button type="button" class="btn-action-cp btn-warning-cp" onclick="Sizes.reset()">↩ الحجم الافتراضي</button></div>
+      <div class="form-group" style="margin-top:16px"><label>عرض صف المحلات على الكمبيوتر: <b id="sz-col-out">170</b> px</label><input type="range" id="sz-col" min="120" max="280" dir="ltr"></div>
+      <button type="button" class="btn-action-cp" onclick="Sizes.saveCol()">حفظ عرض الصفوف 💾</button>
+    </div>
+
     <div class="cp-section">
       <h3>💾 نسخة احتياطية (تصدير / استيراد)</h3>
       <p style="color:#94a3b8;font-size:.82rem;margin-bottom:10px;">احفظ كل بيانات الشارع والمحلات في ملف، أو استرجعها على جهاز/متصفح آخر.</p>
@@ -433,12 +830,23 @@ body{
     </div>
 
     <div class="cp-section">
-      <h3>📋 إدارة وترتيب عناصر الشارع (محلات وفواصل)</h3>
-      <div style="overflow-x:auto;">
-        <table class="store-table">
-          <thead><tr><th>#</th><th>العنصر</th><th>النوع</th><th>الصف</th><th>كلمة السر</th><th>الحالة</th><th>الترتيب</th><th>إجراءات</th></tr></thead>
-          <tbody id="cp-items-table-body"></tbody>
-        </table>
+      <h3 class="ord-title">📋 إدارة وترتيب عناصر الشارع (محلات وفواصل)</h3>
+      <div class="ord-grid">
+        <div class="ord-col ord-right">
+          <h4>الصف الأيمن ⬅</h4>
+          <table class="store-table ord">
+            <thead><tr><th>#</th><th>العنصر</th><th>الصف</th><th>كلمة السر</th><th>الترتيب</th><th>إجراءات</th></tr></thead>
+            <tbody id="cp-items-right"></tbody>
+          </table>
+        </div>
+        <div class="ord-road" aria-hidden="true"></div>
+        <div class="ord-col ord-left">
+          <h4>➡ الصف الأيسر</h4>
+          <table class="store-table ord">
+            <thead><tr><th>#</th><th>العنصر</th><th>الصف</th><th>كلمة السر</th><th>الترتيب</th><th>إجراءات</th></tr></thead>
+            <tbody id="cp-items-left"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -666,7 +1074,7 @@ body{background:var(--bg-color);color:var(--text-color);line-height:1.6}
   function $(id){ return document.getElementById(id); }
   function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function lsGet(k){ if(mem[k] != null) return mem[k]; try{ return localStorage.getItem(k); }catch(e){ return null; } }
-  function lsSet(k,v){ mem[k] = v; try{ if(window.parent && window.parent.__cloudPush) window.parent.__cloudPush(k,v); }catch(e){} try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+  function lsSet(k,v){ mem[k] = v; try{ if(window.parent && window.parent.__cloudPush) window.parent.__cloudPush(k,v); }catch(e){} try{ localStorage.setItem(k,v); return true; }catch(e){ try{ localStorage.removeItem(k); }catch(x){} try{ return !!(window.parent && window.parent.__cloudPush && window.parent.indexedDB); }catch(x){ return false; } } }
   var toastTimer;
   function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove('show'); },2200); }
   function fmt(n){ return Math.round(n*100)/100; }
@@ -698,10 +1106,10 @@ body{background:var(--bg-color);color:var(--text-color);line-height:1.6}
     fr.onload = function(ev){
       var img = new Image();
       img.onload = function(){
-        var r = Math.min(1, 800/img.width), c = document.createElement('canvas');
+        var r = Math.min(1, 800/Math.max(img.width, img.height)), c = document.createElement('canvas');
         c.width = Math.round(img.width*r); c.height = Math.round(img.height*r);
         c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-        $(targetId).value = c.toDataURL('image/jpeg',0.78); toast('تم رفع الصورة ✔');
+        $(targetId).value = (c.toDataURL('image/webp',0.76).indexOf('data:image/webp')===0 ? c.toDataURL('image/webp',0.76) : c.toDataURL('image/jpeg',0.76)); toast('تم رفع الصورة ✔');
       };
       img.onerror = function(){ $(targetId).value = ev.target.result; toast('تم رفع الصورة ✔'); };
       img.src = ev.target.result;
@@ -775,6 +1183,28 @@ body{background:var(--bg-color);color:var(--text-color);line-height:1.6}
   }
   function updateBadge(){ $('cart-badge').textContent = cart.reduce(function(s,i){ return s+i.qty; },0); }
 
+  /* نافذة حوار داخلية بدلاً من prompt/confirm التي تُمنع داخل بعض الإطارات */
+  function dlg(msg, o){
+    o = o || {};
+    return new Promise(function(done){
+      var w = document.createElement('div');
+      w.style.cssText = 'position:fixed;inset:0;z-index:30000;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px';
+      var okText = o.ok === undefined ? 'موافق' : o.ok;
+      w.innerHTML = '<div style="background:#fff;border-radius:14px;padding:16px;width:100%;max-width:320px;text-align:center"><p style="font-weight:700;margin-bottom:10px">' + esc(msg) + '</p>' +
+        (o.input ? '<input type="text" style="width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:10px">' : '') +
+        (o.link ? '<a class="btn-action btn-green" style="display:block;text-decoration:none;margin-bottom:8px" target="_blank" rel="noopener" href="' + esc(o.link) + '">' + esc(o.linkText) + '</a>' : '') +
+        (okText ? '<button class="btn-action" data-r="1">' + esc(okText) + '</button>' : '') + '<button class="btn-action btn-back" style="width:100%" data-r="0">' + esc(o.cancel || 'إلغاء') + '</button></div>';
+      var inp = w.querySelector('input');
+      function close(v){ w.remove(); done(v); }
+      w.addEventListener('click', function(e){
+        var r = e.target.getAttribute('data-r');
+        if(r === '1') close(o.input ? inp.value.trim() : true); else if(r === '0') close(null);
+      });
+      if(inp) inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') close(inp.value.trim()); });
+      document.body.appendChild(w); if(inp) inp.focus();
+    });
+  }
+
   function normPhone(s){
     s = String(s||'').replace(/[٠-٩]/g,function(d){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/\D/g,'');
     if(s.indexOf('00') === 0) s = s.slice(2);
@@ -785,7 +1215,7 @@ body{background:var(--bg-color);color:var(--text-color);line-height:1.6}
     var num = normPhone(getData().whatsapp);
     if(num.length < 8){ toast('لم يتم ضبط رقم الواتساب بعد — أدخله من لوحة تحكم المحل'); return false; }
     var w = window.open('https://wa.me/' + num + '?text=' + encodeURIComponent(msg), '_blank');
-    if(!w){ toast('اسمح بالنوافذ المنبثقة لإتمام إرسال الطلب'); return false; }
+    if(!w){ dlg('المتصفح منع فتح واتساب تلقائياً', {link:'https://wa.me/' + num + '?text=' + encodeURIComponent(msg), linkText:'فتح واتساب وإرسال الطلب 📲', cancel:'إغلاق', ok:''}); return false; }
     return true;
   }
   function orderNow(catId, idx){
@@ -913,16 +1343,20 @@ body{background:var(--bg-color);color:var(--text-color);line-height:1.6}
         d.bannerImg = $('cp-banner-img').value.trim() || d.bannerImg;
         saveData(d); renderHome(); toast('تم حفظ الإعدادات العامة ✔'); break;
       case 'add-cat':
-        var nm = prompt('اسم القسم الجديد:'); if(!nm) break;
-        d = getData(); collectEdits(d);
-        var nid = d.categories.length ? Math.max.apply(null, d.categories.map(function(c){ return +c.id || 0; })) + 1 : 1;
-        d.categories.push({ id:nid, name:nm, img:IMG_DEFAULT, subtypes:[] });
-        saveData(d); fillCatSelect(d, nid); renderHome(); break;
+        dlg('اسم القسم الجديد:', {input:true}).then(function(nm){
+          if(!nm) return;
+          var d = getData(); collectEdits(d);
+          var nid = d.categories.length ? Math.max.apply(null, d.categories.map(function(c){ return +c.id || 0; })) + 1 : 1;
+          d.categories.push({ id:nid, name:nm, img:IMG_DEFAULT, subtypes:[] });
+          saveData(d); fillCatSelect(d, nid); renderHome();
+        }); break;
       case 'del-cat':
-        if(!confirm('حذف القسم بالكامل؟')) break;
-        d = getData();
-        d.categories = d.categories.filter(function(c){ return String(c.id) !== String(adminCatId); });
-        saveData(d); fillCatSelect(d, d.categories.length ? d.categories[0].id : null); renderHome(); break;
+        dlg('حذف القسم بالكامل؟', {ok:'حذف'}).then(function(yes){
+          if(!yes) return;
+          var d = getData();
+          d.categories = d.categories.filter(function(c){ return String(c.id) !== String(adminCatId); });
+          saveData(d); fillCatSelect(d, d.categories.length ? d.categories[0].id : null); renderHome();
+        }); break;
       case 'add-prod':
         d = getData(); var c1 = collectEdits(d); if(!c1) break;
         if(!c1.subtypes) c1.subtypes = [];
@@ -955,6 +1389,742 @@ body{background:var(--bg-color);color:var(--text-color);line-height:1.6}
 </template>
 
 <script>
+/* =========================================================
+   تخزين موسّع (IndexedDB) — يتسع لمئات الميجابايت بدلاً من حد 5MB
+   ========================================================= */
+const Store = (function(){
+  let dbp = null;
+  function db(){
+    if(!dbp) dbp = new Promise((res, rej) => {
+      try {
+        const q = indexedDB.open('gstreet_store', 1);
+        q.onupgradeneeded = () => q.result.createObjectStore('kv');
+        q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+      } catch(e){ rej(e); }
+    });
+    return dbp;
+  }
+  function put(k, v){
+    db().then(d => d.transaction('kv', 'readwrite').objectStore('kv').put(v, k)).catch(() => {});
+  }
+  function all(){
+    return db().then(d => new Promise((res) => {
+      const out = {}, q = d.transaction('kv').objectStore('kv').openCursor();
+      q.onsuccess = () => { const c = q.result; if(c){ out[c.key] = c.value; c.continue(); } else res(out); };
+      q.onerror = () => res(out);
+    })).catch(() => ({}));
+  }
+  /* يكتب في التخزين السريع، وإذا امتلأ يحذف النسخة القديمة ويعتمد على التخزين الموسّع */
+  function local(k, v){
+    try { localStorage.setItem(k, v); return true; }
+    catch(e){ try { localStorage.removeItem(k); } catch(x){} return !!window.indexedDB; }
+  }
+  return { put, all, local };
+})();
+
+/* ---------- ضغط الصور: WebP إن دعمه المتصفح ---------- */
+function encodeImage(canvas){
+  const w = canvas.toDataURL('image/webp', 0.76);
+  return w.indexOf('data:image/webp') === 0 ? w : canvas.toDataURL('image/jpeg', 0.76);
+}
+
+/* =========================================================
+   التضمين داخل Google Sites + نوافذ الحوار الداخلية
+   ========================================================= */
+const Embed = (function(){
+  let on = false; try { on = window.self !== window.top; } catch(e){ on = true; }
+  if(on){
+    document.documentElement.classList.add('embedded');
+    const cp = document.querySelector('#master-cp-modal .cp-header');
+    if(cp) cp.insertAdjacentHTML('afterend', '<div class="embed-note">أنت داخل صفحة مضمّنة. لتصدير البيانات أو الإدارة المريحة <a target="_blank" rel="noopener" href="' + location.href.split('#')[0].replace(/"/g, '%22') + '">افتح المنصة في تبويب مستقل ↗</a></div>');
+  }
+  return { on };
+})();
+
+const UI = (function(){
+  function show(msg, o){
+    return new Promise(done => {
+      const w = document.createElement('div'); w.className = 'ui-dlg'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true');
+      w.innerHTML = '<div class="ui-box"><p></p>' + (o.input ? '<input type="' + o.input + '" autocomplete="off">' : '') +
+        '<div class="ui-row"><button type="button" class="btn-action-cp" data-r="1">موافق</button>' + (o.cancel ? '<button type="button" class="btn-action-cp btn-danger-cp" data-r="0">إلغاء</button>' : '') + '</div></div>';
+      w.querySelector('p').textContent = msg;
+      const inp = w.querySelector('input');
+      const close = ok => { w.remove(); done(o.input ? (ok ? inp.value : null) : ok); };
+      w.addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('[data-r]'); if(b) close(b.dataset.r === '1'); });
+      w.addEventListener('keydown', e => {
+        if(e.key === 'Enter'){ e.preventDefault(); e.stopPropagation(); close(true); }
+        else if(e.key === 'Escape'){ e.stopPropagation(); close(false); }
+      });
+      document.body.appendChild(w);
+      (inp || w.querySelector('button')).focus();
+    });
+  }
+  return { confirm:m => show(m, { cancel:true }), alert:m => show(m, {}), prompt:(m, type) => show(m, { cancel:true, input:type || 'text' }) };
+})();
+
+/* =========================================================
+   الروابط الذكية — data.links { مفتاح النص: { u:الرابط, t:'new'|'app' } }
+   لا تغيّر النص الأصلي، وحذف الرابط يعيد النص عادياً
+   ========================================================= */
+const Links = (function(){
+  const APP = /^(mailto|tel|sms|whatsapp|tg|viber|geo|market|fb-messenger|instagram):[^\s<>"']+$/i;
+  function normalize(raw){
+    let v = String(raw || '').trim();
+    if(!v) return '';
+    if(/^#(shop|item):[\w-]+$/.test(v)) return v;
+    if(/[\s<>"'`\\]/.test(v)) return '';
+    if(APP.test(v)) return v;
+    if(!/^[a-z][a-z0-9+.-]*:/i.test(v)){
+      if(!/^[^\/?#@]+\.[^\/?#.@0-9]{2,}([\/?#:]|$)/.test(v)) return '';
+      v = 'https://' + v;
+    }
+    if(!/^https?:\/\//i.test(v)) return '';
+    try { const u = new URL(v); return (u.hostname.indexOf('.') > 0 && !u.username) ? u.href : ''; } catch(e){ return ''; }
+  }
+  /* يعاد التحقق عند العرض أيضاً لأن البيانات تأتي من السحابة أو من ملف مستورد */
+  function get(key){
+    const l = (getProjectData().links || {})[key];
+    if(!l) return null;
+    const u = normalize(l.u);
+    return u ? { u, t:l.t === 'app' ? 'app' : 'new' } : null;
+  }
+  function attrs(key, l){
+    return 'data-lk="' + esc(key) + '" data-lt="' + l.t + '" href="' + esc(l.u) + '"' + (l.u[0] === '#' ? '' : ' target="_blank" rel="noopener noreferrer"');
+  }
+  function wrap(key, inner, extra){
+    const l = get(key);
+    if(!l) return '<span data-lk="' + esc(key) + '"' + (extra ? ' ' + extra : '') + '>' + inner + '</span>';
+    const x = extra ? (/class="/.test(extra) ? extra.replace('class="', 'class="slink ') : 'class="slink" ' + extra) : 'class="slink"';
+    return '<a ' + x + ' ' + attrs(key, l) + '>' + inner + '</a>';
+  }
+  function wrapSvg(key, el){
+    const l = get(key);
+    return l ? '<a class="slink" ' + attrs(key, l) + '>' + el + '</a>' : '<g data-lk="' + esc(key) + '">' + el + '</g>';
+  }
+  const staticDefault = {};
+  function applyStatic(data){
+    document.querySelectorAll('[data-stext]').forEach(el => {
+      const k = el.dataset.stext;
+      if(staticDefault[k] === undefined) staticDefault[k] = el.textContent;
+      el.innerHTML = wrap(k, esc(staticDefault[k]));
+    });
+    document.getElementById('brand-header-text').innerHTML = wrap('brand', esc(data.projectName));
+    document.getElementById('hero-title').innerHTML = wrap('hero-title', esc(data.projectName));
+  }
+  function open(url, mode, title){
+    if(url.indexOf('#') === 0){
+      const m = url.match(/^#(shop|item):(.+)$/); if(!m) return;
+      if(m[1] === 'shop') return handleShopClick(m[2]);
+      const el = document.querySelector('#street [data-item-id="' + m[2] + '"]');
+      if(el){ el.scrollIntoView({ behavior:'smooth', block:'center' }); el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 3600); }
+      else toast('العنصر المرتبط لم يعد موجوداً');
+      return;
+    }
+    if(mode === 'app' && /^https:/i.test(url)){
+      const ext = document.getElementById('app-ext'); ext.href = url; ext.hidden = false;
+      document.getElementById('app-modal-title').textContent = title || new URL(url).hostname;
+      const wasOpen = document.getElementById('app-modal').style.display === 'flex';
+      freshFrame('', url);
+      document.getElementById('app-modal').style.display = 'flex';
+      document.body.style.overflow = 'hidden';
+      Traffic.pause(); if(!wasOpen) Nav.push('link'); Sound.sync();
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = url; if(/^https?:/i.test(url)){ a.target = '_blank'; a.rel = 'noopener noreferrer'; } else a.target = '_top';
+    document.body.appendChild(a); a.dataset.direct = '1'; a.click(); a.remove();
+  }
+  function init(){
+    document.addEventListener('click', e => {
+      if(!e.target.closest) return;
+      if(document.body.classList.contains('picking')){
+        if(e.target.closest('.pick-bar')) return;
+        e.preventDefault(); e.stopPropagation();
+        const t = e.target.closest('[data-lk]');
+        if(t) LinksAdmin.picked(t.getAttribute('data-lk'));
+        else toast('المس نصاً محدداً بإطار أزرق');
+        return;
+      }
+      const a = e.target.closest('a.slink'); if(!a || a.dataset.direct) return;
+      e.stopPropagation();   // الرابط لا يفتح المحل الذي تحته
+      const url = a.getAttribute('href'), mode = a.getAttribute('data-lt');
+      /* الروابط العادية تُترك للمتصفح فلا يمنعها مانع النوافذ */
+      const native = url[0] !== '#' && !(mode === 'app' && /^https:/i.test(url)) && !a.closest('button') && /^https?:/i.test(url);
+      if(native) return;
+      e.preventDefault();
+      open(url, mode, a.textContent.trim());
+    }, true);
+  }
+  return { normalize, get, wrap, wrapSvg, applyStatic, open, init };
+})();
+
+const LinksAdmin = (function(){
+  const $ = id => document.getElementById(id);
+  let ready = false, current = '';
+  const short = s => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > 34 ? s.slice(0, 34) + '…' : s; };
+  function slots(){
+    const d = getProjectData(), out = [], add = (g, k, label) => out.push({ g, k, label });
+    add('العناوين', 'brand', 'اسم المشروع أعلى الصفحة'); add('العناوين', 'hero-title', 'العنوان الكبير'); add('العناوين', 'badge', 'شارة «منصة المحلات»');
+    add('العناوين', 'hero-sub', 'السطر التعريفي تحت العنوان'); add('العناوين', 'footer', 'توقيع أسفل الصفحة');
+    d.items.forEach(i => {
+      const side = i.side === 'right' ? 'يمين' : 'يسار';
+      if(i.type === 'shop') add('أزرار المحلات', 'shop:' + i.id + ':btn', side + ' — ' + short(i.name) + ' (نص الزر: ' + short(i.btnText || 'استكشف') + ')');
+      else if(i.type === 'divider'){
+        add('الفواصل', 'div:' + i.id + ':title', side + ' — عنوان: ' + short(i.title));
+        add('الفواصل', 'div:' + i.id + ':ticker', side + ' — الشريط: ' + short(i.ticker || i.title));
+      } else {
+        const t = Landmarks.TYPES[i.kind] || Landmarks.TYPES.land, name = short(itemName(i));
+        if(i.title || i.kind !== 'train') add('المعالم', 'lm:' + i.id + ':title', side + ' — ' + t.label + ': ' + name);
+        if(i.desc) add('المعالم', 'lm:' + i.id + ':desc', side + ' — السطر الإضافي: ' + short(i.desc));
+        if(t.sign) add('المعالم', 'lm:' + i.id + ':sign', side + ' — لافتة «' + t.sign + '» في ' + name);
+      }
+    });
+    (d.roads || []).forEach(r => { if(String(r.name || '').trim()) add('أسماء الشوارع', 'road:' + r.id, short(r.name)); });
+    (((d.ticker || {}).messages) || []).forEach(m => add('رسائل الشريط المتحرك', 'tk:' + m.id, short(m.text)));
+    d.items.forEach(i => { if(i.type === 'shop' && !isSlot(i)) add('أسماء المحلات في الشريط', 'shop:' + i.id + ':tk', short(i.name)); });
+    return out;
+  }
+  const nameOfKey = (all, k) => { const s = all.find(x => x.k === k); return s ? s.g + ' · ' + s.label : 'نص لعنصر محذوف أو فارغ'; };
+  function fillForm(){
+    const l = (getProjectData().links || {})[current];
+    $('lk-url').value = l ? l.u : ''; $('lk-target').value = l && l.t === 'app' ? 'app' : 'new'; $('lk-internal').value = l && l.u[0] === '#' ? l.u : '';
+  }
+  function init(){
+    if(ready) return; ready = true;
+    $('lk-key').addEventListener('change', () => { current = $('lk-key').value; fillForm(); });
+    $('lk-internal').addEventListener('change', () => { if($('lk-internal').value) $('lk-url').value = $('lk-internal').value; });
+    $('lk-list').addEventListener('click', e => {
+      const b = e.target.closest('[data-a]'); if(!b) return;
+      current = b.dataset.k; $('lk-key').value = current; fillForm();
+      if(b.dataset.a === 'del') remove(); else $('lk-url').focus();
+    });
+  }
+  function render(){
+    init();
+    const all = slots(), d = getProjectData(), links = d.links || {};
+    const keep = document.activeElement === $('lk-url');
+    let h = '', g = '';
+    all.forEach(s => { if(s.g !== g){ h += (g ? '</optgroup>' : '') + '<optgroup label="' + esc(s.g) + '">'; g = s.g; } h += '<option value="' + esc(s.k) + '">' + (links[s.k] ? '🔗 ' : '') + esc(s.label) + '</option>'; });
+    $('lk-key').innerHTML = h + '</optgroup>';
+    $('lk-internal').innerHTML = '<option value="">—</option>' + d.items.filter(i => !isSlot(i)).map(i =>
+      (i.type === 'shop' ? '<option value="#shop:' + esc(i.id) + '">فتح محل: ' + esc(short(i.name)) + '</option>' : '') +
+      '<option value="#item:' + esc(i.id) + '">الانتقال إلى: ' + esc(short(itemName(i))) + '</option>').join('');
+    if(!all.some(s => s.k === current)) current = all.length ? all[0].k : '';
+    $('lk-key').value = current;
+    if(!keep) fillForm();
+    const keys = Object.keys(links);
+    $('lk-list').innerHTML = keys.length ? keys.map(k => '<div class="rd-item"><div class="rd-info">' + esc(nameOfKey(all, k)) + '<small dir="ltr">' + esc(links[k].u) + '</small></div>' +
+      '<button type="button" class="rd-btn" data-a="edit" data-k="' + esc(k) + '">تعديل ✏️</button><button type="button" class="rd-btn red" data-a="del" data-k="' + esc(k) + '" aria-label="حذف الرابط">🗑️</button></div>').join('')
+      : '<p class="rd-hint">لا توجد روابط بعد.</p>';
+  }
+  function commit(data, msg){ saveProjectData(data); render(); toast(Cloud.isReady() ? msg : '⚠️ حُفظ على هذا الجهاز فقط — السحابة غير متصلة'); }
+  function save(){
+    if(!current) return;
+    const raw = $('lk-url').value.trim();
+    if(!raw) return remove();
+    const u = Links.normalize(raw);
+    if(!u){ UI.alert('الرابط غير صحيح.\nأمثلة مقبولة:\nhttps://example.com\nhttps://wa.me/2010...\ntel:+2010...\nmailto:name@example.com'); return; }
+    const data = getProjectData();
+    data.links = Object.assign({}, data.links); data.links[current] = { u, t:$('lk-target').value };
+    commit(data, 'تم حفظ الرابط ✔');
+    $('lk-url').value = u;
+  }
+  async function remove(){
+    const data = getProjectData();
+    if(!data.links || !data.links[current]){ $('lk-url').value = ''; return; }
+    if(!await UI.confirm('إزالة الرابط؟ (النص نفسه لا يتغير)')) return;
+    const d = getProjectData(); d.links = Object.assign({}, d.links); delete d.links[current];
+    commit(d, 'تمت إزالة الرابط ✔');
+  }
+  function test(){
+    const u = Links.normalize($('lk-url').value);
+    if(!u){ UI.alert('اكتب رابطاً صحيحاً أولاً'); return; }
+    if(u[0] === '#'){ toast('الرابط الداخلي: احفظه ثم جرّبه من الشارع'); return; }
+    Links.open(u, $('lk-target').value);
+  }
+  function bar(){
+    let b = document.querySelector('.pick-bar');
+    if(!b){
+      b = document.createElement('div'); b.className = 'pick-bar';
+      b.innerHTML = '<span>👆 المس النص المطلوب ربطه</span><button type="button" class="rd-btn">إلغاء</button>';
+      b.querySelector('button').onclick = () => { stop(); back(); };
+      document.body.appendChild(b);
+    }
+    return b;
+  }
+  function pick(){ closeMasterCP(); document.body.classList.add('picking'); bar().hidden = false; }
+  function stop(){ document.body.classList.remove('picking'); bar().hidden = true; }
+  /* العودة للوحة بعد التحديد دون طلب كلمة السر مرة ثانية */
+  function back(){
+    setTimeout(() => {
+      setupMasterCPView();
+      document.getElementById('master-cp-modal').style.display = 'flex'; document.body.style.overflow = 'hidden';
+      Traffic.pause(); Nav.push('cp'); Sound.sync(); Sizes.renderAdmin();
+      $('lk-section').scrollIntoView({ block:'start' });
+    }, 60);
+  }
+  function picked(key){
+    stop(); current = key; back();
+    setTimeout(() => { $('lk-key').value = key; current = key; fillForm(); $('lk-url').focus(); }, 120);
+  }
+  return { render, save, remove, test, pick, picked };
+})();
+
+/* =========================================================
+   التقاط الإصدار الجديد تلقائياً (مهم للصفحات المفتوحة داخل Google Sites)
+   يقارن بصمة الملف المنشور ETag، فلا يحتاج رقم إصدار يدوي
+   ========================================================= */
+const Updater = (function(){
+  let first = null, busy = false;
+  async function tag(){
+    const r = await fetch(location.pathname, { method:'HEAD', cache:'no-store' });
+    return r.ok ? (r.headers.get('etag') || r.headers.get('last-modified') || '').replace(/^W\//, '') : '';
+  }
+  const idle = () => document.getElementById('app-modal').style.display !== 'flex' && document.getElementById('master-cp-modal').style.display !== 'flex' &&
+    !document.querySelector('.ui-dlg') && !document.body.classList.contains('picking');
+  async function check(){
+    if(busy || document.hidden) return; busy = true;
+    try {
+      const t = await tag();
+      if(t){ if(first === null) first = t; else if(t !== first && idle()) location.reload(); }
+    } catch(e){}
+    busy = false;
+  }
+  function start(){
+    if(!/^https?:$/.test(location.protocol)) return;
+    check(); setInterval(check, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', check);
+  }
+  return { start, check };
+})();
+
+/* =========================================================
+   الشريط النصي المتحرك — الإعدادات محفوظة في data.ticker وتتزامن مع الجميع
+   ========================================================= */
+const Ticker = (function(){
+  const DEF = { enabled:true, showMobile:true, showDesktop:true, sticky:true, position:'header', mode:'scroll', direction:'ltr', moving:true, hoverPause:true,
+    speed:70, gap:44, sep:'✦', font:'Cairo', weight:800, size:15, color:'', bg:'#0b1220', border:'#334155', height:38, padX:0, mt:0, mb:0,
+    align:'center', duration:5, includeAuto:true, messages:[], defaultId:'' };
+  const FONTS = ['Cairo','Tajawal','Almarai','Changa','El Messiri','Reem Kufi','Amiri','Lalezar','Aref Ruqaa','Tahoma'];
+  const loaded = { Cairo:1, Tahoma:1 };
+  const reduceQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches:false };
+  const mobileQ = window.matchMedia ? window.matchMedia('(max-width: 768px)') : { matches:false };
+  const HEX = /^#[0-9a-f]{6}$/i;
+  const num = (v, d, a, b) => { v = parseFloat(v); return isNaN(v) ? d : Math.max(a, Math.min(b, v)); };
+
+  function clean(s){
+    const o = Object.assign({}, DEF, s || {});
+    o.speed = num(o.speed, 70, 15, 300); o.gap = num(o.gap, 44, 8, 400); o.size = num(o.size, 15, 10, 40);
+    o.height = num(o.height, 38, 24, 90); o.padX = num(o.padX, 0, 0, 80); o.mt = num(o.mt, 0, 0, 80); o.mb = num(o.mb, 0, 0, 80);
+    o.duration = num(o.duration, 5, 2, 60); o.weight = num(o.weight, 800, 400, 900);
+    o.color = HEX.test(o.color) ? o.color : ''; o.bg = HEX.test(o.bg) ? o.bg : DEF.bg; o.border = HEX.test(o.border) ? o.border : DEF.border;
+    if(FONTS.indexOf(o.font) < 0) o.font = 'Cairo';
+    o.messages = (Array.isArray(o.messages) ? o.messages : []).map(m => ({ id:String(m.id), text:String(m.text || ''), on:m.on !== false }));
+    return o;
+  }
+  function loadFont(f){
+    if(loaded[f]) return; loaded[f] = 1;
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = 'https://fonts.googleapis.com/css2?family=' + f.replace(/ /g, '+') + (['Lalezar'].indexOf(f) >= 0 ? '' : ':wght@400;700') + '&display=swap';
+    l.onload = () => { if(document.fonts) document.fonts.load('700 16px "' + f + '"').then(() => refresh(true)); };
+    document.head.appendChild(l);
+  }
+  /* رسائل المدير أولاً (الافتراضية في المقدمة) ثم النصوص التلقائية للمحلات والفواصل */
+  function texts(s){
+    const mine = s.messages.filter(m => m.on && m.text.trim());
+    mine.sort((a, b) => (b.id === s.defaultId) - (a.id === s.defaultId));
+    const out = mine.map(m => ({ t:m.text.trim(), k:'tk:' + m.id }));
+    if(s.includeAuto) getProjectData().items.forEach(i => {
+      if(i.type === 'divider') out.push({ t:i.ticker || i.title, k:'div:' + i.id + ':ticker' });
+      else if(i.type === 'shop' && i.status === 'active' && !isSlot(i)) out.push({ t:'🏪 ' + i.name + ' — ' + (i.desc || ''), k:'shop:' + i.id + ':tk' });
+    });
+    return out.filter(x => x.t);
+  }
+  function stopPlayer(box){
+    if(box._anim){ box._anim.cancel(); box._anim = null; }
+    clearInterval(box._timer); box._timer = null;
+  }
+  function paint(box, s, list){
+    stopPlayer(box);
+    loadFont(s.font);
+    box.style.setProperty('--tk-h', Math.max(s.height, Math.round(s.size * 1.7)) + 'px');
+    box.style.setProperty('--tk-bd', s.border);
+    box.style.background = s.bg;
+    box.style.color = s.color || 'var(--accent-gold)';
+    box.style.paddingLeft = box.style.paddingRight = s.padX + 'px';
+    const view = document.createElement('div');
+    view.style.cssText = 'font-family:"' + s.font + '",Tahoma,sans-serif;font-weight:' + s.weight + ';font-size:' + s.size + 'px';
+    box.innerHTML = ''; box.appendChild(view);
+    const reduced = reduceQ.matches;
+    const mode = (reduced && s.mode === 'scroll') ? 'rotate' : s.mode;
+    if(mode !== 'scroll' || !list.length){
+      view.className = 'tk-one'; view.style.textAlign = s.align; view.style.fontFamily = '"' + s.font + '",Tahoma,sans-serif';
+      let i = 0;
+      const show1 = x => { view.innerHTML = x ? Links.wrap(x.k, esc(x.t)) : ''; view.title = x ? x.t : ''; };
+      show1(list[0]);
+      if(mode === 'rotate' && s.moving && list.length > 1) box._timer = setInterval(() => {
+        i = (i + 1) % list.length;
+        if(reduced){ show1(list[i]); return; }
+        view.classList.add('out');
+        setTimeout(() => { show1(list[i]); view.classList.remove('out'); }, 350);
+      }, s.duration * 1000);
+      return;
+    }
+    view.className = 'tk-view';
+    const track = document.createElement('div'); track.className = 'tk-track';
+    const sep = '<span class="tk-sep" style="width:' + s.gap + 'px">' + esc(s.sep) + '</span>';
+    const html = '<div class="tk-copy">' + list.map(x => '<span class="tk-msg">' + Links.wrap(x.k, esc(x.t)) + '</span>' + sep).join('') + '</div>';
+    track.innerHTML = html; view.appendChild(track);
+    const w = track.firstChild.getBoundingClientRect().width;
+    if(!w) return;
+    const n = Math.min(40, Math.ceil(view.clientWidth / w) + 1);
+    track.innerHTML = new Array(Math.max(2, n) + 1).join(html);
+    if(!s.moving || !track.animate) return;
+    const a = { transform:'translate3d(0,0,0)' }, b = { transform:'translate3d(' + (-w) + 'px,0,0)' };
+    box._anim = track.animate(s.direction === 'rtl' ? [a, b] : [b, a], { duration: w / s.speed * 1000, iterations: Infinity });
+    const hold = v => { if(box._anim && s.hoverPause) v ? box._anim.pause() : box._anim.play(); };
+    view.onpointerenter = e => { if(e.pointerType === 'mouse') hold(true); };
+    view.onpointerdown = () => hold(true);
+    view.onpointerup = view.onpointercancel = view.onpointerleave = () => hold(false);
+  }
+
+  function place(box, s){
+    const stack = document.getElementById('top-stack'), main = document.getElementById('street');
+    box.classList.toggle('at-street', s.position === 'street' && s.sticky);
+    box.classList.toggle('at-bottom', s.position === 'bottom' && s.sticky);
+    if(s.position === 'header'){ if(s.sticky){ if(box.parentNode !== stack) stack.appendChild(box); } else if(stack.nextElementSibling !== box) stack.after(box); }
+    else if(s.position === 'street'){ if(main.previousElementSibling !== box) main.before(box); }
+    else if(main.nextElementSibling !== box) main.after(box);
+    box.style.marginTop = (s.position === 'bottom' && s.sticky) ? '0' : s.mt + 'px';
+    box.style.marginBottom = (s.position === 'bottom' && s.sticky) ? '0' : s.mb + 'px';
+  }
+  function measure(){
+    const root = document.documentElement, box = document.getElementById('main-ticker');
+    root.style.setProperty('--nav-h', document.querySelector('.master-navbar').offsetHeight + 'px');
+    root.style.setProperty('--tk-bottom', (!box.hidden && box.classList.contains('at-bottom')) ? box.offsetHeight + 'px' : '0px');
+    document.body.style.paddingBottom = root.style.getPropertyValue('--tk-bottom');
+  }
+  let sig = '';
+  /* لا يعاد رسم الشريط إلا عند تغيّر فعلي، فلا يقفز النص مع كل مزامنة */
+  function refresh(force){
+    const box = document.getElementById('main-ticker'); if(!box) return;
+    const s = clean(getProjectData().ticker), list = texts(s);
+    const show = s.enabled && (mobileQ.matches ? s.showMobile : s.showDesktop) && list.length > 0;
+    const next = JSON.stringify([s, list, show, box.clientWidth || window.innerWidth, getProjectData().links || {}]);
+    if(!force && next === sig) return;
+    sig = next;
+    place(box, s);
+    box.hidden = !show;
+    if(show) paint(box, s, list); else stopPlayer(box);
+    measure();
+  }
+  function init(){
+    let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { refresh(); measure(); }, 200); });
+    if(reduceQ.addEventListener) reduceQ.addEventListener('change', () => refresh(true));
+    if(document.fonts) document.fonts.ready.then(() => refresh(true));
+    refresh(true);
+  }
+  return { DEF, FONTS, clean, texts, paint, stopPlayer, refresh, init };
+})();
+
+/* ---------- مركز تحكم الشريط (داخل لوحة MASTER فقط) ---------- */
+const TickerAdmin = (function(){
+  const $ = id => document.getElementById(id);
+  let draft = null, dirty = false;
+  const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+
+  function load(){
+    if(!dirty){ draft = Ticker.clean(JSON.parse(JSON.stringify(getProjectData().ticker || {}))); fill(); }
+    preview();
+  }
+  function fill(){
+    $('tk-admin').querySelectorAll('[data-k]').forEach(el => {
+      const k = el.dataset.k;
+      if(el.type === 'checkbox') el.checked = !!draft[k];
+      else el.value = k === 'color' ? (draft.color || getProjectData().theme.accent) : draft[k];
+    });
+    labels(); messages();
+  }
+  function labels(){ $('tk-admin').querySelectorAll('[data-out]').forEach(el => el.textContent = draft[el.dataset.out]); }
+  function messages(){
+    $('tk-msgs').innerHTML = draft.messages.length ? draft.messages.map((m, i) =>
+      '<div class="tk-row' + (m.id === draft.defaultId ? ' def' : '') + '" data-i="' + i + '">' +
+      '<input type="checkbox" data-m="on" title="تشغيل الرسالة" aria-label="تشغيل الرسالة"' + (m.on ? ' checked' : '') + '>' +
+      '<input type="text" data-m="text" aria-label="نص الرسالة" value="' + esc(m.text) + '">' +
+      '<button type="button" class="rd-btn" data-b="def" title="الرسالة الافتراضية">' + (m.id === draft.defaultId ? '⭐' : '☆') + '</button>' +
+      '<button type="button" class="rd-btn" data-b="up" aria-label="لأعلى">⬆</button><button type="button" class="rd-btn" data-b="down" aria-label="لأسفل">⬇</button>' +
+      '<button type="button" class="rd-btn red" data-b="del" aria-label="حذف">🗑️</button></div>').join('')
+      : '<p class="rd-hint">لم تضف رسائل بعد — الشريط يعرض أسماء المحلات والعروض تلقائياً.</p>';
+  }
+  function preview(){
+    const box = $('tk-preview'); if(!draft || !box.offsetParent) return;
+    const s = Ticker.clean(draft), list = Ticker.texts(s);
+    Ticker.paint(box, s, list.length ? list : [{ t:'لا يوجد نص للعرض', k:'none' }]);
+    box.style.opacity = s.enabled ? '1' : '.35';
+  }
+  function changed(){ dirty = true; preview(); }
+  function add(){
+    const inp = $('tk-new'), t = inp.value.trim(); if(!t){ toast('اكتب نص الرسالة أولاً'); return; }
+    draft.messages.push({ id:uid(), text:t, on:true }); inp.value = ''; messages(); changed();
+  }
+  function emoji(e){ const inp = $('tk-new'); inp.value += e; inp.focus(); }
+  function commit(next, msg){
+    const data = getProjectData();
+    data.tickerHistory = [Ticker.clean(data.ticker)].concat(data.tickerHistory || []).slice(0, 5);
+    data.ticker = next; dirty = false;
+    saveProjectData(data); load();
+    toast(Cloud.isReady() ? msg : '⚠️ حُفظ على هذا الجهاز فقط — السحابة غير متصلة');
+  }
+  function save(){ commit(Ticker.clean(draft), 'تم حفظ إعدادات الشريط ✔'); }
+  async function restore(){
+    const data = getProjectData(), h = data.tickerHistory || [];
+    if(!h.length){ toast('لا توجد إعدادات سابقة'); return; }
+    if(!await UI.confirm('استرجاع الإعدادات السابقة للشريط؟')) return;
+    data.ticker = h.shift(); data.tickerHistory = h; dirty = false; saveProjectData(data); load(); toast('تم الاسترجاع ✔');
+  }
+  async function reset(){
+    if(!await UI.confirm('إرجاع شكل الشريط للوضع الافتراضي؟ (رسائلك تبقى كما هي)')) return;
+    commit(Ticker.clean({ messages:draft.messages, defaultId:draft.defaultId }), 'تم الرجوع للوضع الافتراضي ✔');
+  }
+  function init(){
+    $('tk-font').innerHTML = Ticker.FONTS.map(f => '<option value="' + f + '">' + f + '</option>').join('');
+    const onEdit = e => {
+      const el = e.target;
+      if(el.dataset.k){
+        draft[el.dataset.k] = el.type === 'checkbox' ? el.checked : (el.type === 'range' || el.type === 'number' ? Number(el.value) : el.value);
+        if(el.dataset.k === 'color' && el.value === getProjectData().theme.accent) draft.color = '';
+        labels(); changed();
+      } else if(el.dataset.m){
+        const m = draft.messages[+el.closest('[data-i]').dataset.i];
+        m[el.dataset.m] = el.type === 'checkbox' ? el.checked : el.value; changed();
+      }
+    };
+    $('tk-admin').addEventListener('input', onEdit);
+    $('tk-admin').addEventListener('change', onEdit);
+    $('tk-msgs').addEventListener('click', async e => {
+      const b = e.target.closest('[data-b]'); if(!b) return;
+      const i = +b.closest('[data-i]').dataset.i, l = draft.messages, a = b.dataset.b;
+      if(a === 'def') draft.defaultId = draft.defaultId === l[i].id ? '' : l[i].id;
+      else if(a === 'del'){ if(!await UI.confirm('حذف هذه الرسالة؟')) return; l.splice(i, 1); }
+      else { const j = i + (a === 'up' ? -1 : 1); if(j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }
+      messages(); changed();
+    });
+    $('tk-new').addEventListener('keydown', e => { if(e.key === 'Enter') add(); });
+  }
+  function discard(){ dirty = false; Ticker.stopPlayer($('tk-preview')); }
+  return { init, load, add, emoji, save, restore, reset, discard };
+})();
+
+/* =========================================================
+   مدير الصوت: شارع / محل / صمت (لوحة التحكم)
+   الأصوات مولّدة داخل المتصفح (Web Audio) فلا ملفات ولا حقوق استخدام
+   ========================================================= */
+const Sound = (function(){
+  const PREF = 'gstreet_sound';
+  const DEF = { enabled:true, streetVol:60, shopVol:45, streetUrl:'', shopUrl:'' };
+  let ctx = null, noise = null, userOn = true, state = 'silent', playing = null, sleepTimer = 0;
+  try { userOn = localStorage.getItem(PREF) !== '0'; } catch(e){}
+  const cfg = () => Object.assign({}, DEF, getProjectData().audio || {});
+  const rand = (a, b) => a + Math.random() * (b - a);
+  const open = id => document.getElementById(id).style.display === 'flex';
+  const media = {};   // ملفات صوت خارجية اختيارية (عنصر واحد لكل رابط)
+
+  function wanted(){
+    if(!userOn || !cfg().enabled || document.hidden || open('master-cp-modal')) return 'silent';
+    return open('app-modal') ? 'shop' : 'street';
+  }
+  function gain(v, to){ const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; }
+  function filter(type, f, q, to){ const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; }
+  function noiseSrc(to){ const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true; s.connect(to); s.start(0, Math.random() * 3); return s; }
+  function osc(type, f, to){ const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.connect(to); return o; }
+  function panner(from, to, t, d, dest){
+    if(!ctx.createStereoPanner) return dest;
+    const p = ctx.createStereoPanner(); p.pan.setValueAtTime(from, t); p.pan.linearRampToValueAtTime(to, t + d); p.connect(dest); return p;
+  }
+  function swell(g, t, d, peak){
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + d * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  }
+  /* ---- مؤثرات الشارع ---- */
+  function car(bus){
+    const t = ctx.currentTime, d = rand(2.5, 4.5), side = Math.random() < .5 ? -1 : 1;
+    const g = gain(0, panner(side, -side, t, d, bus)), f = filter('lowpass', 300, .7, g), s = noiseSrc(f);
+    f.frequency.setValueAtTime(250, t); f.frequency.linearRampToValueAtTime(rand(900, 1500), t + d / 2); f.frequency.linearRampToValueAtTime(220, t + d);
+    swell(g, t, d, rand(.25, .5)); s.stop(t + d);
+  }
+  function moto(bus){
+    const t = ctx.currentTime, d = rand(2, 3.5), side = Math.random() < .5 ? -1 : 1, base = rand(75, 110);
+    const g = gain(0, panner(side, -side, t, d, bus)), f = filter('lowpass', 900, 1, g), am = gain(.6, f);
+    const o = osc('sawtooth', base, am), lfo = ctx.createOscillator(), depth = ctx.createGain();
+    lfo.type = 'square'; lfo.frequency.value = rand(24, 34); depth.gain.value = .4; lfo.connect(depth); depth.connect(am.gain);
+    o.frequency.setValueAtTime(base * 1.08, t); o.frequency.linearRampToValueAtTime(base * 1.35, t + d * .45); o.frequency.linearRampToValueAtTime(base * .85, t + d);
+    swell(g, t, d, .12); o.start(t); lfo.start(t); o.stop(t + d); lfo.stop(t + d);
+  }
+  function bell(bus){
+    const t = ctx.currentTime, dest = panner(rand(-.7, .7), rand(-.7, .7), t, 1, bus);
+    [0, .22].forEach(off => [2090, 2640].forEach(fr => {
+      const g = gain(0, dest), o = osc('sine', fr, g);
+      g.gain.setValueAtTime(.05, t + off); g.gain.exponentialRampToValueAtTime(.0001, t + off + .5); o.start(t + off); o.stop(t + off + .55);
+    }));
+  }
+  function horn(bus){
+    const t = ctx.currentTime, f = filter('lowpass', 1200, .7, panner(rand(-1, 1), rand(-1, 1), t, 1, bus)), twice = Math.random() < .6;
+    (twice ? [0, .24] : [0]).forEach(off => [415, 494].forEach(fr => {
+      const g = gain(0, f), o = osc('square', fr, g);
+      g.gain.setValueAtTime(.0001, t + off); g.gain.linearRampToValueAtTime(.025, t + off + .03); g.gain.setValueAtTime(.025, t + off + .15); g.gain.linearRampToValueAtTime(.0001, t + off + .19);
+      o.start(t + off); o.stop(t + off + .2);
+    }));
+  }
+  function street(bus){
+    const hum = noiseSrc(filter('lowpass', 260, .5, gain(.22, bus)));
+    const crowdG = gain(.035, bus), crowd = noiseSrc(filter('bandpass', 620, .9, crowdG));
+    const lfo = ctx.createOscillator(), depth = ctx.createGain(); lfo.frequency.value = .17; depth.gain.value = .018; lfo.connect(depth); depth.connect(crowdG.gain); lfo.start();
+    let t;
+    const next = () => {
+      const r = Math.random();
+      (r < .55 ? car : r < .75 ? moto : r < .9 ? bell : horn)(bus);
+      t = setTimeout(next, rand(900, 3200));
+    };
+    car(bus); t = setTimeout(next, 1200);
+    return () => { clearTimeout(t); hum.stop(); crowd.stop(); lfo.stop(); };
+  }
+  /* ---- موسيقى المحل الهادئة ---- */
+  function shop(bus){
+    const CH = [[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,261.6,329.6,440],[196,293.7,392,440]];
+    const PENTA = [523.3,587.3,659.3,784,880];
+    let i = 0;
+    const note = (f, at, len, peak, type) => {
+      const g = gain(0, bus), o = osc(type, f, g);
+      g.gain.setValueAtTime(.0001, at); g.gain.linearRampToValueAtTime(peak, at + Math.min(1.2, len * .3)); g.gain.exponentialRampToValueAtTime(.0001, at + len);
+      o.start(at); o.stop(at + len + .1);
+    };
+    const bar = () => {
+      const t = ctx.currentTime + .05;
+      CH[i % 4].forEach(f => note(f, t, 4.8, .055, 'sine'));
+      note(CH[i % 4][0] / 2, t, 4.6, .07, 'triangle');
+      for(let k = 0; k < 4; k++) if(Math.random() < .55){
+        const g = gain(0, bus), o = osc('triangle', PENTA[(Math.random() * 5) | 0], g), at = t + k;
+        g.gain.setValueAtTime(.04, at); g.gain.exponentialRampToValueAtTime(.0001, at + .9); o.start(at); o.stop(at + 1);
+      }
+      i++;
+    };
+    bar(); const t = setInterval(bar, 4000);
+    return () => clearInterval(t);
+  }
+  /* ---- تشغيل وانتقال تدريجي ---- */
+  function fadeMedia(el, to, done){
+    clearInterval(el._f);
+    el._f = setInterval(() => {
+      const d = to - el.volume;
+      if(Math.abs(d) < .05){ el.volume = to; clearInterval(el._f); if(done) done(); } else el.volume = Math.max(0, Math.min(1, el.volume + Math.sign(d) * .05));
+    }, 45);
+  }
+  function startMode(mode){
+    const c = cfg(), vol = Math.max(0, Math.min(1, (mode === 'shop' ? c.shopVol : c.streetVol) / 100));
+    const url = (mode === 'shop' ? c.shopUrl : c.streetUrl).trim();
+    const p = { mode, url, stopped:false };
+    const synth = () => {
+      const bus = gain(0.0001, ctx.destination), t = ctx.currentTime;
+      bus.gain.setValueAtTime(.0001, t); const boost = mode === 'shop' ? 2.5 : 1;   // الموسيقى مولّدة بمستوى منخفض
+      bus.gain.linearRampToValueAtTime(vol * boost || .0001, t + 1.2);
+      const halt = (mode === 'shop' ? shop : street)(bus);
+      p.setVol = v => { bus.gain.cancelScheduledValues(ctx.currentTime); bus.gain.setTargetAtTime(v * boost, ctx.currentTime, .2); };
+      p.stop = () => {
+        const n = ctx.currentTime; bus.gain.cancelScheduledValues(n); bus.gain.setValueAtTime(bus.gain.value, n); bus.gain.linearRampToValueAtTime(.0001, n + .6);
+        setTimeout(() => { halt(); bus.disconnect(); }, 700);
+      };
+    };
+    if(url){
+      const el = media[url] || (media[url] = new Audio(url));
+      el.loop = true; el.volume = 0;
+      p.setVol = v => fadeMedia(el, v);
+      p.stop = () => fadeMedia(el, 0, () => el.pause());
+      el.play().then(() => { if(!p.stopped) fadeMedia(el, vol); else el.pause(); })
+        .catch(() => { if(!p.stopped && playing === p){ synth(); } });
+    } else synth();
+    return p;
+  }
+  function sync(){
+    buttons();
+    if(!ctx) return;
+    const next = wanted();
+    const c = cfg(), url = next === 'shop' ? c.shopUrl.trim() : c.streetUrl.trim();
+    const vol = (next === 'shop' ? c.shopVol : c.streetVol) / 100;
+    if(next === state && (!playing || playing.url === url)){ if(playing) playing.setVol(vol); return; }
+    if(playing){ playing.stopped = true; playing.stop(); playing = null; }
+    state = next; clearTimeout(sleepTimer);
+    if(next === 'silent'){ sleepTimer = setTimeout(() => { if(state === 'silent') ctx.suspend(); }, 900); return; }
+    ctx.resume();
+    playing = startMode(next);
+  }
+  function unlock(){
+    if(!ctx){
+      const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+      ctx = new AC();
+      noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+      const d = noise.getChannelData(0); let last = 0;
+      for(let i = 0; i < d.length; i++){ last = (last + .04 * (Math.random() * 2 - 1)) / 1.02; d[i] = last * 2.6 + (Math.random() * 2 - 1) * .12; }
+      sync();
+    } else if(ctx.state !== 'running' && state !== 'silent') ctx.resume();
+  }
+  function buttons(){
+    const enabled = cfg().enabled;
+    document.querySelectorAll('[data-sound-btn]').forEach(b => {
+      b.hidden = !enabled; const on = userOn && !!ctx;
+      b.textContent = on ? '🔊' : (userOn ? '🔈' : '🔇');
+      b.title = on ? 'كتم الصوت' : 'تشغيل الصوت';
+      b.setAttribute('aria-label', b.title); b.setAttribute('aria-pressed', String(on));
+    });
+    const fab = document.getElementById('sound-fab'), hint = document.getElementById('sound-hint');
+    fab.classList.toggle('wait', userOn && !ctx);
+    hint.hidden = !(enabled && userOn && !ctx);
+  }
+  function toggle(){
+    if(!ctx) userOn = true; else userOn = !userOn;
+    try { localStorage.setItem(PREF, userOn ? '1' : '0'); } catch(e){}
+    if(!ctx) unlock(); else sync();
+  }
+  function init(){
+    const first = e => { if(userOn && cfg().enabled && !(e.target.closest && e.target.closest('[data-sound-btn]'))) unlock(); };
+    ['click','touchend','keydown'].forEach(n => document.addEventListener(n, first, true));
+    document.querySelectorAll('[data-sound-btn]').forEach(b => b.addEventListener('click', toggle));
+    document.addEventListener('visibilitychange', sync);
+    buttons();
+  }
+  function loadAdmin(){
+    const c = cfg(), $ = id => document.getElementById(id);
+    $('au-enabled').checked = c.enabled; $('au-street-vol').value = c.streetVol; $('au-shop-vol').value = c.shopVol;
+    $('au-street-url').value = c.streetUrl; $('au-shop-url').value = c.shopUrl;
+  }
+  function saveAdmin(){
+    const $ = id => document.getElementById(id), data = getProjectData();
+    data.audio = { enabled:$('au-enabled').checked, streetVol:+$('au-street-vol').value, shopVol:+$('au-shop-vol').value,
+      streetUrl:$('au-street-url').value.trim(), shopUrl:$('au-shop-url').value.trim() };
+    saveProjectData(data); toast('تم حفظ إعدادات الصوت ✔');
+  }
+  return { init, sync, loadAdmin, saveAdmin, mode:() => state };
+})();
+
+/* ---------- زر الرجوع في الهاتف يغلق المحل أو اللوحة بدلاً من الخروج من الموقع ---------- */
+const Nav = (function(){
+  let skip = 0;
+  function push(kind){ try { history.pushState({ gs:kind }, ''); } catch(e){} }
+  function pop(){ try { if(history.state && history.state.gs){ skip++; history.back(); } } catch(e){ skip = 0; } }
+  window.addEventListener('popstate', () => {
+    if(skip){ skip--; return; }
+    if(document.getElementById('app-modal').style.display === 'flex') closeAppModal(true);
+    else if(document.getElementById('master-cp-modal').style.display === 'flex') closeMasterCP(true);
+  });
+  return { push, pop };
+})();
+/* إطار جديد لكل محل: لا يترك صفحات زائدة في سجل الرجوع */
+function freshFrame(html, url){
+  const old = document.getElementById('app-iframe'), f = document.createElement('iframe');
+  f.id = 'app-iframe'; f.title = 'تطبيق المحل';
+  if(html) f.srcdoc = html;
+  if(url){ f.title = 'رابط خارجي'; f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox'); f.src = url; }
+  old.replaceWith(f);
+}
+
 /* =========================================================
    بيانات المشروع
    ========================================================= */
@@ -1020,8 +2190,9 @@ let STATE = null;
 function persist(data){
   const s = JSON.stringify(data);
   memStore = s;
+  Store.put('master', s);
   Cloud.push('master', s);
-  try { localStorage.setItem(STORE_KEY, s); return true; } catch(e){ return false; }
+  return Store.local(STORE_KEY, s);
 }
 function isSlot(item){ return item.type === 'shop' && String(item.id).indexOf('slot_') === 0 && item.name === 'محل جديد'; }
 function getProjectData(){
@@ -1058,11 +2229,11 @@ function convertImageToURL(event, targetInputId){
   reader.onload = function(e){
     const img = new Image();
     img.onload = function(){
-      const r = Math.min(1, 900 / img.width);
+      const r = Math.min(1, 800 / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
       c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      document.getElementById(targetInputId).value = c.toDataURL('image/jpeg', 0.78);
+      document.getElementById(targetInputId).value = encodeImage(c);
       toast('تم رفع الصورة / التقاطها بنجاح ✔');
     };
     img.onerror = function(){ document.getElementById(targetInputId).value = e.target.result; toast('تم رفع الصورة ✔'); };
@@ -1079,9 +2250,9 @@ function applyTheme(){
   root.style.setProperty('--street-line', data.theme.accent);
   root.style.setProperty('--accent-gold', data.theme.accent);
   root.style.setProperty('--card-bg', data.theme.card);
-  document.getElementById('brand-header-text').innerText = data.projectName;
-  document.getElementById('hero-title').innerText = data.projectName;
+  Links.applyStatic(data);
   document.getElementById('page-main-title').innerText = data.projectName + ' - منصة المحلات';
+  Ticker.refresh(); Sound.sync();
   document.title = data.projectName + ' - منصة المحلات';
 }
 
@@ -1093,20 +2264,27 @@ function shopCardHTML(item, i){
     <div class="awning"></div>
     <div class="shop-banner-box">
       <img src="${esc(item.banner || FALLBACK_IMG)}" alt="${esc(item.name)}" loading="lazy">
-      <span class="shop-status-badge ${soon ? 'badge-soon' : (open ? 'badge-active' : 'badge-paused')}">${soon ? 'قريباً' : (open ? 'مفتوح' : 'صيانة')}</span>
-      <div class="shop-neon">${esc(item.name)}</div>
     </div>
-    <button class="btn-enter-shop" data-shop="${esc(item.id)}">
-      <span>${esc(item.btnText || 'استكشف 🔍')}</span>
+    <div class="shop-foot">
+    <span class="shop-status-badge ${soon ? 'badge-soon' : (open ? 'badge-active' : 'badge-paused')}">${soon ? 'قريباً' : (open ? 'مفتوح' : 'صيانة')}</span>
+    <button type="button" class="btn-enter-shop" data-shop="${esc(item.id)}" aria-label="فتح ${esc(item.name)}">
+      <span>${Links.wrap('shop:' + item.id + ':btn', esc(item.btnText || 'استكشف 🔍'))}</span>
       <span class="desc-sub">${esc(item.desc || '')}</span>
     </button>
+    </div>
   </div>`;
+}
+/* حركة متصلة من اليسار إلى اليمين: نصفان متطابقان فلا يظهر فراغ عند إعادة الدورة */
+function dividerMarquee(text, key){
+  const t = String(text || ''), w = t.length * 6 + 44, n = Math.max(1, Math.ceil(320 / w)), dur = Math.max(6, n * w / 35);
+  return '<div class="dv-mq" style="animation-duration:' + dur.toFixed(1) + 's;animation-delay:-' + ((Date.now() / 1000) % dur).toFixed(2) + 's">' +
+    new Array(n * 2 + 1).join('<span>' + (key ? Links.wrap(key, '📢 ' + esc(t)) : '📢 ' + esc(t)) + '</span>') + '</div>';
 }
 function dividerCardHTML(item, i){
   return `<div class="divider-card" data-item-id="${esc(item.id)}" style="--i:${i % 8}">
     <div class="shop-banner-box"><img src="${esc(item.img || FALLBACK_IMG)}" alt="${esc(item.title)}" loading="lazy"></div>
-    <div class="divider-ticker-bar">📢 ${esc(item.ticker || item.title)}</div>
-    <div class="divider-title-bar"><span>${esc(item.title)}</span></div>
+    <div class="divider-ticker-bar">${dividerMarquee(item.ticker || item.title, 'div:' + item.id + ':ticker')}</div>
+    <div class="divider-title-bar"><span>${Links.wrap('div:' + item.id + ':title', esc(item.title))}</span></div>
   </div>`;
 }
 
@@ -1125,12 +2303,24 @@ function renderStreet(){
   const rightCol = document.getElementById('right-column-items');
   const leftCol = document.getElementById('left-column-items');
   let r = '', l = '';
+  const wide = [];
   data.items.forEach((item, i) => {
-    const html = item.type === 'shop' ? shopCardHTML(item, i) : dividerCardHTML(item, i);
+    if(item.type === 'landmark' && Landmarks.isWide(item)){
+      const own = '<div class="lmw-slot" data-lmw="' + esc(item.id) + '"></div>', ghost = '<div class="lmw-slot lmw-ghost" data-lmw="' + esc(item.id) + '"></div>';
+      r += item.side === 'right' ? own : ghost; l += item.side === 'right' ? ghost : own;
+      wide.push('<div class="lmw-wrap" data-lmw="' + esc(item.id) + '">' + Landmarks.cardHTML(item, i) + '</div>');
+      return;
+    }
+    const html = item.type === 'shop' ? shopCardHTML(item, i) : (item.type === 'landmark' ? Landmarks.cardHTML(item, i) : dividerCardHTML(item, i));
     if(item.side === 'right') r += html; else l += html;
   });
   rightCol.innerHTML = r; leftCol.innerHTML = l;
+  const gridBox = document.querySelector('.street-grid');
+  gridBox.querySelectorAll('.lmw-wrap').forEach(e => e.remove());
+  gridBox.insertAdjacentHTML('beforeend', wide.join(''));
+  Sizes.apply();
   Roads.render();
+  Landmarks.watch();
   const gridEl = document.querySelector('.street-grid');
   if(renderedOnce) gridEl.classList.add('no-anim');
   renderedOnce = true;
@@ -1139,12 +2329,7 @@ function renderStreet(){
   const open = shops.filter(s => s.status === 'active').length;
   document.getElementById('nav-open-count').textContent = open + ' محل مفتوح الآن';
 
-  const parts = [];
-  data.items.forEach(i => {
-    if(i.type === 'divider') parts.push(i.ticker || i.title);
-    else if(i.status === 'active' && !isSlot(i)) parts.push('🏪 ' + i.name + ' — ' + (i.desc || ''));
-  });
-  document.getElementById('ticker-track').textContent = parts.join('   ✦   ');
+  Ticker.refresh();
 }
 
 /* ---------- فتح تطبيق المحل ---------- */
@@ -1163,36 +2348,44 @@ function handleShopClick(shopId){
   const data = getProjectData();
   const shop = data.items.find(i => i.id === shopId);
   if(!shop) return;
-  if(shop.status === 'paused'){ alert('⚠️ ' + shop.name + ':\n\n' + (shop.pauseMsg || 'المحل مغلق حالياً')); return; }
-  if(shop.link && shop.link.trim() !== ''){ window.open(shop.link, '_blank'); return; }
+  if(shop.status === 'paused'){ UI.alert('⚠️ ' + shop.name + ':\n\n' + (shop.pauseMsg || 'المحل مغلق حالياً')); return; }
+  if(shop.link && shop.link.trim() !== ''){ window.open(Links.normalize(shop.link) || shop.link, '_blank', 'noopener'); return; }
+  document.getElementById('app-ext').hidden = true;
   document.getElementById('app-modal-title').innerText = shop.name;
-  document.getElementById('app-iframe').srcdoc = buildShopApp(shop);
+  freshFrame(buildShopApp(shop));
   document.getElementById('app-modal').style.display = 'flex';
   document.body.style.overflow = 'hidden';
   Traffic.pause();
+  Nav.push('shop'); Sound.sync();
 }
-function closeAppModal(){
+function closeAppModal(fromBack){
   document.getElementById('app-modal').style.display = 'none';
-  document.getElementById('app-iframe').srcdoc = '';
+  freshFrame('');
   document.body.style.overflow = '';
   Traffic.resume();
+  if(fromBack !== true) Nav.pop();
+  Sound.sync();
 }
 
 /* ---------- لوحة التحكم ---------- */
-function openMasterLogin(){
+async function openMasterLogin(){
   const data = getProjectData();
-  const pass = prompt('أدخل كلمة سر مدير المشروع:');
+  const pass = await UI.prompt('أدخل كلمة سر مدير المشروع:', 'password');
   if(pass === data.masterPass){
     setupMasterCPView();
     document.getElementById('master-cp-modal').style.display = 'flex';
     document.body.style.overflow = 'hidden';
     Traffic.pause();
-  } else if(pass !== null){ alert('كلمة السر غير صحيحة!'); }
+    Nav.push('cp'); Sound.sync(); TickerAdmin.load(); Landmarks.preview(); Sizes.renderAdmin();
+  } else if(pass !== null){ UI.alert('كلمة السر غير صحيحة!'); }
 }
-function closeMasterCP(){
+function closeMasterCP(fromBack){
   document.getElementById('master-cp-modal').style.display = 'none';
   document.body.style.overflow = '';
   Traffic.resume();
+  TickerAdmin.discard();
+  if(fromBack !== true) Nav.pop();
+  Sound.sync();
 }
 function setupMasterCPView(){
   const data = getProjectData();
@@ -1205,28 +2398,39 @@ function setupMasterCPView(){
   updateStorageNote();
   renderItemsTable();
   Roads.renderList();
+  LinksAdmin.render();
+  Sound.loadAdmin();
+  TickerAdmin.load();
 }
+/* اسم العنصر كما يظهر في القوائم */
+function itemName(it){
+  if(it.type === 'shop') return it.name;
+  if(it.type === 'landmark') return it.title || (Landmarks.TYPES[it.kind] || Landmarks.TYPES.land).label;
+  return it.title;
+}
+const ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_DEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 function renderItemsTable(){
   const data = getProjectData();
-  const tbody = document.getElementById('cp-items-table-body');
-  let html = '';
+  const rows = { right:'', left:'' }, shopNo = { right:0, left:0 };
   data.items.forEach((item, index) => {
-    const isShop = item.type === 'shop';
-    html += `<tr id="row-${esc(item.id)}">
-      <td>${index + 1}</td>
-      <td><strong>${esc(isShop ? item.name : item.title)}</strong></td>
-      <td>${isShop ? '🏪 محل' : '🖼️ فاصل'}</td>
-      <td>${item.side === 'right' ? 'اليمين' : 'الشمال'}</td>
-      <td><code>${isShop ? esc(item.pass) : '-'}</code></td>
-      <td>${isShop ? (item.status === 'active' ? '🟢 شغال' : '🔴 متوقف') : '🌟 ترويجي'}</td>
-      <td><button onclick="moveItem(${index},-1)" style="cursor:pointer;">⬆</button> <button onclick="moveItem(${index},1)" style="cursor:pointer;">⬇</button></td>
-      <td>
-        <button class="btn-action-cp" style="padding:4px 8px;font-size:.75rem;" onclick="openEditItem('${esc(item.id)}')">تعديل ✏️</button>
-        <button class="btn-action-cp btn-danger-cp" style="padding:4px 8px;font-size:.75rem;" onclick="deleteItem('${esc(item.id)}')">حذف 🗑️</button>
-        <button class="btn-action-cp btn-warning-cp" style="padding:4px 8px;font-size:.75rem;" onclick="viewItem('${esc(item.id)}')">👁</button>
-      </td></tr>`;
+    const side = item.side === 'right' ? 'right' : 'left';
+    const isShop = item.type === 'shop', id = esc(item.id), name = esc(itemName(item));
+    /* رقم المحل = ترتيبه الفعلي من أعلى صفه، يُحسب عند كل عرض ولا يُخزَّن */
+    const no = isShop ? '<span class="num">' + (++shopNo[side]) + '</span>' : (item.type === 'landmark' ? '🏙️' : '🖼️');
+    const btn = (cls, tip, call, inner) => '<button type="button" class="ord-ic ' + cls + '" data-tip="' + tip + '" aria-label="' + tip + ' ' + name + '" onclick="' + call + '">' + inner + '</button>';
+    rows[side] += '<tr id="row-' + id + '"' + (isShop ? '' : ' class="other"') + '>' +
+      '<td>' + no + '</td><td><strong>' + name + '</strong></td>' +
+      '<td data-l="الصف">' + (side === 'right' ? 'اليمين' : 'الشمال') + '</td>' +
+      '<td data-l="السر"><code>' + (isShop ? esc(item.pass) : '-') + '</code></td>' +
+      '<td><div class="ord-btns">' + btn('', 'لأعلى', 'moveItem(' + index + ',-1)', '⬆') + btn('', 'لأسفل', 'moveItem(' + index + ',1)', '⬇') + '</div></td>' +
+      '<td><div class="ord-btns">' + btn('edit', 'تعديل', "openEditItem('" + id + "')", ICON_EDIT) + btn('del', 'حذف', "deleteItem('" + id + "')", ICON_DEL) +
+        btn('', 'عرض في الشارع', "viewItem('" + id + "')", '👁') + '</div></td></tr>';
   });
-  tbody.innerHTML = html;
+  document.getElementById('cp-items-right').innerHTML = rows.right;
+  document.getElementById('cp-items-left').innerHTML = rows.left;
+  Landmarks.renderList();
+  Sizes.renderAdmin();
 }
 function saveProjectName(){
   const name = document.getElementById('cp-project-name').value.trim(); if(!name) return;
@@ -1246,15 +2450,17 @@ function saveMasterPass(){
 }
 function addNewShop(){
   const name = document.getElementById('new-shop-name').value.trim();
-  if(!name){ alert('يرجى كتابة اسم المحل!'); return; }
+  if(!name){ UI.alert('يرجى كتابة اسم المحل!'); return; }
   const data = getProjectData();
+  const newLink = document.getElementById('new-shop-link').value.trim();
+  if(newLink && !Links.normalize(newLink)){ UI.alert('الرابط الخارجي غير صحيح. مثال: https://example.com'); return; }
   insertItem(data, document.getElementById('new-shop-pos').value, {
     type: 'shop', id: 'shop_' + Date.now(), name,
     side: document.getElementById('new-shop-side').value,
     banner: document.getElementById('new-shop-banner').value || 'https://images.unsplash.com/photo-1543353071-10c8ba85a904?auto=format&fit=crop&w=600&q=80',
     desc: document.getElementById('new-shop-desc').value || 'محل تجاري متميز',
     btnText: document.getElementById('new-shop-btn').value || 'استكشف 🔍',
-    link: document.getElementById('new-shop-link').value.trim(),
+    link: Links.normalize(newLink),
     pass: 'imo', status: 'active', pauseMsg: 'المحل مغلق للصيانة'
   });
   saveProjectData(data); afterAdd(lastAddedId, '✔ تمت إضافة المحل — جارٍ عرضه في الشارع');
@@ -1262,7 +2468,7 @@ function addNewShop(){
 }
 function addNewDivider(){
   const title = document.getElementById('new-div-title').value.trim();
-  if(!title){ alert('يرجى كتابة العنوان!'); return; }
+  if(!title){ UI.alert('يرجى كتابة العنوان!'); return; }
   const data = getProjectData();
   insertItem(data, document.getElementById('new-div-pos').value, {
     type: 'divider', id: 'div_' + Date.now(), title,
@@ -1283,14 +2489,15 @@ function moveItem(index, direction){
   [data.items[index], data.items[t]] = [data.items[t], data.items[index]];
   saveProjectData(data); setupMasterCPView();
 }
-function deleteItem(itemId){
-  if(!confirm('هل أنت متأكد من الحذف؟')) return;
+async function deleteItem(itemId){
+  if(!await UI.confirm('هل أنت متأكد من الحذف؟')) return;
   const data = getProjectData(); data.items = data.items.filter(i => i.id !== itemId);
   saveProjectData(data); setupMasterCPView();
 }
 function openEditItem(itemId){
   const data = getProjectData(); const item = data.items.find(i => i.id === itemId); if(!item) return;
   const $ = id => document.getElementById(id);
+  if(item.type === 'landmark'){ cancelShopEdit(); cancelDividerEdit(); Landmarks.edit(item.id); return; }
   if(item.type === 'shop'){
     $('edit-div-box').style.display = 'none';
     $('edit-shop-id').value = item.id; $('edit-shop-title-label').innerText = item.name;
@@ -1369,7 +2576,7 @@ function importAllData(ev){
         try { localStorage.setItem(k, o.shops[k]); } catch(e){}
       });
       renderStreet(); applyTheme(); setupMasterCPView(); toast('تم استيراد البيانات ✔');
-    } catch(e){ alert('ملف غير صالح'); }
+    } catch(e){ UI.alert('ملف غير صالح'); }
     ev.target.value = '';
   };
   r.readAsText(f);
@@ -1379,9 +2586,11 @@ function cancelDividerEdit(){ document.getElementById('edit-div-box').style.disp
 function saveShopEdit(){
   const $ = id => document.getElementById(id);
   const data = getProjectData(); const item = data.items.find(i => i.id === $('edit-shop-id').value); if(!item) return;
+  const typed = $('edit-shop-link').value.trim();
+  if(typed && typed !== (item.link || '') && !Links.normalize(typed)){ UI.alert('الرابط الخارجي غير صحيح. مثال: https://example.com'); return; }
   item.name = $('edit-shop-name').value; item.side = $('edit-shop-side').value;
   item.banner = $('edit-shop-banner').value; item.desc = $('edit-shop-desc').value;
-  item.btnText = $('edit-shop-btn').value; item.link = $('edit-shop-link').value.trim();
+  item.btnText = $('edit-shop-btn').value; item.link = typed === (item.link || '') ? typed : Links.normalize(typed);
   item.pass = $('edit-shop-pass').value; item.status = $('edit-shop-status').value;
   item.pauseMsg = $('edit-shop-pause-msg').value;
   saveProjectData(data); setupMasterCPView(); cancelShopEdit(); toast('تم الحفظ بنجاح ✔');
@@ -1415,6 +2624,7 @@ const Cloud = (function(){
     el.textContent = m[0]; el.style.color = m[1]; el.title = msg || '';
   }
   function push(key, value){
+    Store.put(key, value);
     if(!ready) return;
     dirty[key] = value; clearTimeout(timers[key]); status('sync');
     timers[key] = setTimeout(() => flush(key), 500);
@@ -1445,13 +2655,14 @@ const Cloud = (function(){
       ensureSlots(d);
       d.theme = Object.assign({}, initialProjectData.theme, d.theme || {});
       STATE = d; memStore = value;
-      try { localStorage.setItem(STORE_KEY, value); } catch(e){}
+      Store.put('master', value); Store.local(STORE_KEY, value);
       renderStreet(); applyTheme();
       const cp = document.getElementById('master-cp-modal');
-      if(cp && cp.style.display === 'flex'){ renderItemsTable(); Roads.renderList(); }
+      if(cp && cp.style.display === 'flex'){ renderItemsTable(); Roads.renderList(); TickerAdmin.load(); LinksAdmin.render(); }
+      Sound.sync();
     } else if(key.indexOf(SHOP_P) === 0){
       window.__shopMem[key] = value;
-      try { localStorage.setItem(key, value); } catch(e){}
+      Store.put(key, value); Store.local(key, value);
     }
   }
   function localShops(){
@@ -1744,8 +2955,8 @@ const Roads = (function(){
       : 'width:' + r.wid + 'px;max-width:100%;height:' + r.len + 'px;margin-left:calc((100% - min(100%,' + r.wid + 'px)) * ' + (r.hpos/100) + ')';
     const rot = r.rot === 'h' ? '' : ' ' + r.rot;
     return '<div class="road-strip ' + r.orient + (r.lined ? ' lined' : '') + '" style="--rc:' + r.color + ';direction:ltr;' + size + '">' +
-      (r.name.trim() ? '<span class="road-label' + rot + '" dir="rtl" data-fs="' + r.fs + '" style="color:' + r.tc + ';text-align:' + r.align +
-        ';left:' + r.tx + '%;top:' + r.ty + '%;translate:-' + r.tx + '% -' + r.ty + '%;font-size:' + r.fs + 'px">' + esc(r.name) + '</span>' : '') + '</div>';
+      (r.name.trim() ? Links.wrap('road:' + r.id, esc(r.name), 'class="road-label' + rot + '" dir="rtl" data-fs="' + r.fs + '" style="color:' + r.tc + ';text-align:' + r.align +
+        ';left:' + r.tx + '%;top:' + r.ty + '%;translate:-' + r.tx + '% -' + r.ty + '%;font-size:' + r.fs + 'px"') : '') + '</div>';
   }
   /* يصغّر الخط تلقائياً إذا كان الاسم أكبر من الشارع (شاشات الموبايل) */
   function fit(root){
@@ -1769,7 +2980,8 @@ const Roads = (function(){
     const data = getProjectData();
     const cols = { right:$('right-column-items'), left:$('left-column-items') };
     const items = { right:data.items.filter(i => i.side === 'right'), left:data.items.filter(i => i.side !== 'right') };
-    const kids = { right:Array.from(cols.right.children), left:Array.from(cols.left.children) };
+    const own = c => Array.from(c.children).filter(e => !e.classList.contains('lmw-ghost'));
+    const kids = { right:own(cols.right), left:own(cols.left) };
     list().forEach(r => {
       const n = indexFor(r, items[r.side === 'left' ? 'left' : 'right']);
       (r.side === 'both' ? ['right','left'] : [r.side]).forEach(side => {
@@ -1806,12 +3018,22 @@ const Roads = (function(){
     const crosses = Array.from(grid.querySelectorAll('.road-cross.base'));
     const pairs = crosses.map(c => ({ c, s:Array.from(grid.querySelectorAll('[data-slot="' + c.dataset.cross + '"]')) })).filter(p => p.s.length === 2);
     pairs.forEach(p => p.s.forEach(s => s.style.marginTop = p.c.dataset.mt + 'px'));
+    grid.querySelectorAll('.lmw-wrap').forEach(w => {
+      const slots = Array.from(grid.querySelectorAll('.lmw-slot[data-lmw="' + w.dataset.lmw + '"]'));
+      if(slots.length !== 2) return;
+      const h = w.firstElementChild.offsetHeight;
+      slots.forEach(s => { s.style.marginTop = '0px'; s.style.height = h + 'px'; });
+      pairs.push({ c:{ dataset:{ mt:0 } }, s:slots, w });
+    });
     pairs.sort((a,b) => a.s[0].offsetTop - b.s[0].offsetTop).forEach(p => {
       const [a, b] = p.s, diff = a.offsetTop - b.offsetTop;
       const low = diff > 0 ? b : a;
       low.style.marginTop = (+p.c.dataset.mt + Math.abs(diff)) + 'px';
     });
-    pairs.forEach(p => grid.querySelectorAll('[data-cross="' + p.c.dataset.cross + '"]').forEach(c => c.style.top = p.s[0].offsetTop + 'px'));
+    pairs.forEach(p => {
+      if(p.w) p.w.style.top = p.s[0].offsetTop + 'px';
+      else grid.querySelectorAll('[data-cross="' + p.c.dataset.cross + '"]').forEach(c => c.style.top = p.s[0].offsetTop + 'px');
+    });
     fit(grid);
   }
 
@@ -1845,7 +3067,7 @@ const Roads = (function(){
     const items = getProjectData().items.filter(i => (i.side === 'right') === (draft.side !== 'left'));
     const sel = $('rd-editor').querySelector('[data-f="after"]');
     sel.innerHTML = '<option value="">أعلى الصف (قبل أول محل)</option>' + items.map((it, n) =>
-      '<option value="' + esc(it.id) + '">' + (n + 1) + ' — ' + esc(it.type === 'shop' ? it.name : it.title) + '</option>').join('');
+      '<option value="' + esc(it.id) + '">' + (n + 1) + ' — ' + esc(itemName(it)) + '</option>').join('');
     const i = indexFor(draft, items);
     draft.idx = i; draft.after = i ? items[i-1].id : '';
     sel.value = draft.after;
@@ -1905,7 +3127,7 @@ const Roads = (function(){
   }
   function saveAndView(){ const id = draft && draft.id; if(save()){ cancel(); view(id); } }
   function savePreset(){
-    const name = $('rd-preset-name').value.trim(); if(!name){ alert('اكتب اسماً للتصميم'); return; }
+    const name = $('rd-preset-name').value.trim(); if(!name){ UI.alert('اكتب اسماً للتصميم'); return; }
     mutate(data => {
       data.roadPresets = (data.roadPresets || []).filter(p => p.name !== name);
       data.roadPresets.push({ name, roads:JSON.parse(JSON.stringify(data.roads)) });
@@ -1913,14 +3135,14 @@ const Roads = (function(){
     $('rd-preset-name').value = '';
   }
 
-  $('rd-list').addEventListener('click', e => {
+  $('rd-list').addEventListener('click', async e => {
     const b = e.target.closest('[data-a]'); if(!b) return;
     const id = b.dataset.id, a = b.dataset.a, r = list().find(x => x.id === id); if(!r) return;
     if(a === 'edit') open(r);
     else if(a === 'view') view(id);
     else if(a === 'copy') mutate(d => d.roads.push(Object.assign({}, r, { id:uid(), name:r.name + ' (نسخة)' })), 'تم نسخ الشارع ✔');
     else if(a === 'del'){
-      if(!confirm('حذف الشارع «' + (r.name || 'بدون اسم') + '»؟')) return;
+      if(!await UI.confirm('حذف الشارع «' + (r.name || 'بدون اسم') + '»؟')) return;
       if(draft && draft.id === id) cancel();
       mutate(d => d.roads = d.roads.filter(x => x.id !== id), 'تم حذف الشارع ✔');
     } else mutate(d => {
@@ -1928,13 +3150,13 @@ const Roads = (function(){
       if(j >= 0 && j < d.roads.length) [d.roads[i], d.roads[j]] = [d.roads[j], d.roads[i]];
     }, 'تم تغيير الترتيب ✔');
   });
-  $('rd-presets').addEventListener('click', e => {
+  $('rd-presets').addEventListener('click', async e => {
     const b = e.target.closest('[data-a]'); if(!b) return;
     const i = +b.dataset.i, p = (getProjectData().roadPresets || [])[i]; if(!p) return;
     if(b.dataset.a === 'load'){
-      if(!confirm('استبدال الشوارع الحالية بتصميم «' + p.name + '»؟ (المحلات لا تتأثر)')) return;
+      if(!await UI.confirm('استبدال الشوارع الحالية بتصميم «' + p.name + '»؟ (المحلات لا تتأثر)')) return;
       cancel(); mutate(d => d.roads = JSON.parse(JSON.stringify(p.roads)), 'تم استرجاع التصميم ✔');
-    } else if(confirm('حذف التصميم «' + p.name + '»؟')) mutate(d => d.roadPresets.splice(i, 1), 'تم حذف التصميم ✔');
+    } else if(await UI.confirm('حذف التصميم «' + p.name + '»؟')) mutate(d => d.roadPresets.splice(i, 1), 'تم حذف التصميم ✔');
   });
 
   function onInput(e){
@@ -1979,17 +3201,672 @@ const Roads = (function(){
   $('rd-stage').addEventListener('pointermove', e => { if(drag) moveName(e); });
   ['pointerup','pointercancel'].forEach(t => $('rd-stage').addEventListener(t, () => drag = false));
 
-  return { render, renderList, add, save, saveAndView, cancel, savePreset };
+  return { render, renderList, relayout:schedule, add, save, saveAndView, cancel, savePreset, strip:r => stripHTML(clean(r)) };
+})();
+
+/* =========================================================
+   معالم الشارع المتحركة — كل معلم: خلفية ثابتة + عناصر متحركة
+   لإضافة نوع جديد مستقبلاً أضف سطراً واحداً داخل TYPES
+   ========================================================= */
+const Landmarks = (function(){
+  const $ = id => document.getElementById(id);
+  const rect = (x,y,w,h,f,e) => '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+f+'"'+(e||'')+'/>';
+  const circle = (x,y,r,f,e) => '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+f+'"'+(e||'')+'/>';
+  const path = (d,f,e) => '<path d="'+d+'" fill="'+f+'"'+(e||'')+'/>';
+  const text = (x,y,s,t,f) => { const el = '<text x="'+x+'" y="'+y+'" font-size="'+s+'" font-weight="900" text-anchor="middle" fill="'+f+'">'+t+'</text>';
+    return P && P.signKey ? Links.wrapSvg(P.signKey, el) : el; };
+  const times = (n, fn) => { let s=''; for(let i=0;i<n;i++) s += fn(i); return s; };
+  const ground = (y,f) => rect(-2000,y,4200,600,f);
+  const dashes = y => times(92, i => rect(-2002+i*46, y, 24, 3, '#e5e7eb'));
+
+  let P = null;   // إعدادات المعلم الجاري رسمه
+  const dur = s => (s / P.speed).toFixed(2) + 's';
+  const anim = (cls, s, delay, inner, style) => '<g class="a lm-' + cls + '" style="animation-duration:' + dur(s) + ';animation-delay:-' + (delay / P.speed).toFixed(2) + 's;' + (style || '') + '">' + inner + '</g>';
+  /* مركبة: x و w موضعها وعرضها، bottom خط الأرض — يطبق عليها حجم المدير */
+  const sized = (x,w,bottom,inner) => { const cx = x + w/2;
+    return '<g transform="translate('+cx+' '+bottom+') scale('+P.vw+' '+P.vh+') translate('+(-cx)+' '+(-bottom)+')">' + inner + '</g>'; };
+  const drive = (x,w,bottom,sec,delay,inner,kind) => {
+    const x0 = P.x0 === undefined ? -140 : P.x0, x1 = P.x1 === undefined ? 340 : P.x1, span = (x1 - x0) / 480;
+    const copies = kind === 'stop' ? 1 : Math.max(1, Math.min(4, Math.round(span)));
+    const t = sec * Math.max(1, span);
+    return times(copies, n => anim(kind || 'drive', t, delay + n * t / copies, sized(x,w,bottom,inner), '--a:' + (x1 - x) + 'px;--b:' + (x0 - x - w) + 'px'));
+  };
+  /* طبقة الحركة: تُعكس بالكامل عند اختيار الاتجاه من اليسار إلى اليمين */
+  const lane = s => P.dir === 'ltr' ? '<g transform="translate(200 0) scale(-1 1)">' + s + '</g>' : s;
+  const build = s => '<g transform="translate(100 180) scale(' + P.bs + ') translate(-100 -180)">' + s + '</g>';
+
+  const wheels = (xs,y,r) => xs.map(x => circle(x,y,r,'#111') + circle(x,y,r*.4,'#9ca3af')).join('');
+  const busV = (x,y,c) => rect(x,y,96,38,c,' rx="9"') + times(4, i => rect(x+7+i*20,y+7,16,13,'#bae6fd',' rx="2"')) + rect(x+87,y+7,6,26,'#bae6fd') +
+    rect(x,y+27,96,4,'#ffffff',' opacity=".5"') + circle(x+3,y+31,2.5,'#fff6bf') + wheels([x+20,x+76], y+38, 7);
+  const carV = (x,y,c) => path('M'+(x+10)+' '+(y+10)+' L'+(x+18)+' '+y+' H'+(x+36)+' L'+(x+46)+' '+(y+10)+'Z', c) + rect(x,y+9,52,13,c,' rx="5"') +
+    rect(x+19,y+2,8,8,'#bae6fd') + rect(x+29,y+2,8,8,'#bae6fd') + circle(x+2,y+14,2,'#fff6bf') + wheels([x+12,x+40], y+22, 5);
+  const trainV = (x,y,c) => times(3, i => { const cx = x + i*82;
+    return rect(cx,y,78,30,c,' rx="' + (i ? 4 : 13) + '"') + times(3, k => rect(cx+12+k*21,y+6,15,11,'#bfdbfe',' rx="2"')) + rect(cx,y+21,78,4,'#fbbf24') + wheels([cx+16,cx+62], y+31, 5) +
+      (i < 2 ? rect(cx+78,y+22,4,4,'#111') : ''); }) + circle(x+4,y+17,2.5,'#fff6bf');
+  const truckV = (x,y) => rect(x,y+8,22,24,'#2563eb',' rx="5"') + rect(x+4,y+12,12,9,'#bae6fd') + rect(x+24,y,52,32,'#e5e7eb',' rx="3"') + wheels([x+12,x+38,x+66], y+32, 6);
+  const tree = (x,y,d) => rect(x-3,y-18,6,20,'#7c4a21') + anim('sway', 4, d, circle(x,y-28,15,'#15803d') + circle(x-10,y-20,10,'#16a34a') + circle(x+10,y-20,10,'#166534'));
+  const windows = (x0,y0,cols,rows,dx,dy,w,h) => times(rows, r => times(cols, c => {
+    const x = x0+c*dx, y = y0+r*dy, lit = (r*3+c) % 4 === 1;
+    return lit ? rect(x,y,w,h,'#7dd3fc') + anim('glow', 3 + (r+c)%3, r+c, rect(x,y,w,h,'#fde68a')) : rect(x,y,w,h,(r+c)%2 ? '#fde68a' : '#7dd3fc'); }));
+
+  const TYPES = {
+    train: { label:'محطة قطار', icon:'🚉', vehicles:'القطارين', art: () => '' },   // تُرسم بالدالة railHTML
+    bus: { label:'موقف أتوبيسات', icon:'🚌', sign:'BUS', vehicles:'الأتوبيسات', art: () =>
+      build(rect(18,52,164,11,'#0f766e',' rx="4"') + times(3, i => rect(26+i*70,62,6,66,'#94a3b8')) + rect(84,30,32,22,'#fbbf24',' rx="4"') + text(100,46,13,'BUS','#111')) +
+      ground(122,'#4b5563') + dashes(155) + dashes(192) +
+      lane(drive(50,96,149, 9, 5.5, busV(50,104,'#dc2626'), 'stop')) +
+      '<g transform="translate(200 0) scale(-1 1)">' + lane(drive(50,96,174, 7, 1.5, busV(50,129,'#2563eb'))) + '</g>' +
+      lane(drive(50,96,197, 11, 6, busV(50,152,'#16a34a'))) },
+    mosque: { label:'مسجد', icon:'🕌', art: () =>
+      times(9, i => anim('glow', 2.5 + i%3, i, circle(8+i*23, 22 + (i*37)%34, 1.3, '#fff'))) +
+      build(anim('glow', 5, 0, circle(100,98,66,'#fde68a',' opacity=".13"')) + rect(34,110,132,70,'#f1e3c6') + path('M52 110 C52 78 78 70 100 52 C122 70 148 78 148 110Z','#0f766e') +
+        path('M100 52 V40','none',' stroke="#fbbf24" stroke-width="3"') + path('M104 26 a8 8 0 1 0 0 14 a6.5 6.5 0 1 1 0 -14Z','#fbbf24') +
+        rect(170,60,18,120,'#e7d3a8') + rect(166,92,26,7,'#b08d57') + path('M170 60 Q179 38 188 60Z','#0f766e') + path('M179 42 V34','none',' stroke="#fbbf24" stroke-width="3"') +
+        rect(12,78,16,102,'#e7d3a8') + rect(9,102,22,6,'#b08d57') + path('M12 78 Q20 58 28 78Z','#0f766e') +
+        anim('glow', 6, 2, circle(179,80,4,'#86efac') + circle(20,92,4,'#86efac')) +
+        path('M84 180 V148 C84 134 94 130 100 122 C106 130 116 134 116 148 V180Z','#7c4a21') +
+        times(2, i => path('M'+(46+i*92)+' 158 V138 Q'+(54+i*92)+' 124 '+(62+i*92)+' 138 V158Z','#fde68a'))) + ground(180,'#a8a29e') },
+    land: { label:'أرض فضاء', icon:'🟫', sign:'أرض فضاء', art: () =>
+      path('M-2000 118 H0 Q60 100 120 114 T200 110 H2200 V800 H-2000Z','#c2a06b') + path('M-2000 152 H0 Q80 138 200 156 H2200 V800 H-2000Z','#a98553') +
+      build(times(8, i => rect(12+i*25,120,5,34,'#6b4f2c')) + path('M10 130 H194 M10 143 H194','none',' stroke="#8a6a3f" stroke-width="3"') + rect(97,150,6,28,'#4b3621') +
+        rect(58,128,84,28,'#f8fafc',' rx="3" stroke="#b91c1c" stroke-width="3"') + text(100,148,17,'أرض فضاء','#b91c1c')) +
+      [[30,180],[162,172],[132,192],[60,190]].map((p,i) => anim('sway', 3, i, path('M'+p[0]+' '+p[1]+' l4 -12 l3 10 l5 -14 l2 16Z','#4d7c0f'))).join('') },
+    home: { label:'عمارة سكنية', icon:'🏢', art: () =>
+      build('<g transform="translate(0 ' + (-27*P.fl) + ')">' + rect(34,40,132,9,'#8b5e3c') + rect(58,28,22,12,'#64748b') + path('M134 40 V22 M126 26 H142','none',' stroke="#cbd5e1" stroke-width="2"') + '</g>' +
+        rect(40,46-27*P.fl,120,140+27*P.fl,'#d6a57a') + windows(50,58-27*P.fl,3,4+P.fl,37,27,26,18) + times(4+P.fl, r => times(3, c => rect(47+c*37,76+(r-P.fl)*27,32,4,'#7c2d12'))) + rect(86,164,28,22,'#5b3a22')) + ground(186,'#78716c') },
+    metro: { label:'محطة مترو', icon:'🚇', sign:'M', vehicles:'قطار المترو', art: () =>
+      build(path('M40 108 Q100 46 160 108Z','#334155') + rect(58,82,84,26,'#94a3b8') + rect(70,90,60,18,'#0f172a') + circle(100,58,17,'#dc2626') + text(100,65,21,'M','#fff')) +
+      ground(108,'#57534e') + ground(126,'#111827') + times(5, i => rect(14+i*42,128,5,62,'#374151')) + rect(-600,184,1400,3,'#94a3b8') +
+      lane(drive(-20,242,184, 6, 3, trainV(-20,148,'#64748b'))) },
+    parking: { label:'موقف سيارات', icon:'🅿️', sign:'P', vehicles:'السيارات', art: () =>
+      build(rect(72,30,56,56,'#1d4ed8',' rx="8"') + text(100,73,42,'P','#fff') + rect(97,86,6,30,'#94a3b8')) + ground(108,'#4b5563') +
+      times(5, i => rect(8+i*46,112,3,36,'#e5e7eb')) + sized(12,52,142, carV(12,120,'#dc2626')) + sized(104,52,142, carV(104,120,'#f59e0b')) + sized(150,52,142, carV(150,120,'#10b981')) +
+      dashes(196) + lane(drive(70,52,188, 7, 3.5, carV(70,166,'#2563eb'), 'stop')) +
+      rect(20,150,8,44,'#f59e0b') + anim('arm', 7, 0, rect(24,152,48,6,'#f8fafc') + rect(36,152,8,6,'#dc2626') + rect(56,152,8,6,'#dc2626'), 'transform-origin:24px 155px;transform-box:view-box;') },
+    hospital: { label:'مستشفى', icon:'🏥', sign:'طوارئ', vehicles:'سيارة الإسعاف', art: () =>
+      build(rect(34,56-26*P.fl,132,124+26*P.fl,'#f1f5f9') + '<g transform="translate(0 ' + (-26*P.fl) + ')">' + rect(28,50,144,9,'#94a3b8') + anim('glow', 2, 0, rect(92,22,16,30,'#dc2626') + rect(85,29,30,16,'#dc2626')) + '</g>' +
+        windows(46,70-26*P.fl,4,3+P.fl,30,26,18,16) + rect(84,152,32,28,'#0e7490') + text(100,148,10,'طوارئ','#b91c1c')) + ground(180,'#4b5563') +
+      lane(drive(64,64,194, 6, 3, rect(64,164,44,24,'#f8fafc',' rx="4"') + rect(108,170,18,18,'#f8fafc',' rx="5"') + rect(112,173,10,7,'#7dd3fc') + rect(80,170,5,14,'#dc2626') + rect(75,174,15,5,'#dc2626') +
+        anim('glow', .6, 0, rect(90,159,9,5,'#ef4444')) + wheels([76,114], 188, 6))) },
+    school: { label:'مدرسة', icon:'🏫', sign:'مدرسة', vehicles:'أتوبيس المدرسة', art: () =>
+      build(rect(26,82,148,98,'#fcd34d') + path('M20 84 L100 50 L180 84Z','#9a3412') + rect(98,18,3,34,'#cbd5e1') + anim('wave', 1.6, 0, rect(101,19,30,7,'#dc2626') + rect(101,26,30,7,'#fff') + rect(101,33,30,7,'#111')) +
+        windows(38,96,4,2,34,28,22,18) + rect(86,150,28,30,'#7c2d12') + rect(70,84,60,9,'#7c2d12') + text(100,92,9,'مدرسة','#fff')) + ground(180,'#4b5563') +
+      lane(drive(50,96,194, 10, 6, busV(50,149,'#eab308'), 'stop')) },
+    park: { label:'حديقة / ساحة عامة', icon:'🌳', art: () =>
+      ground(132,'#22c55e') + path('M70 600 Q96 160 100 132 Q108 160 140 600Z','#e7d3a8') +
+      build(tree(34,150,0) + tree(168,146,1.5) + tree(64,128,.7) + tree(140,126,2.2) + rect(84,152,32,6,'#a8a29e') + rect(94,132,12,22,'#cbd5e1') +
+        times(3, i => anim('glow', 1, i*.3, path('M100 132 Q'+(100+(i-1)*22)+' '+(100+i%2*8)+' '+(100+(i-1)*30)+' 150','none',' stroke="#7dd3fc" stroke-width="3" stroke-linecap="round"')))) +
+      times(7, i => circle(16+i*29, 184 + (i%2)*7, 3.5, ['#f43f5e','#facc15','#a855f7'][i%3])) },
+    square: { label:'ميدان', icon:'⛲', vehicles:'السيارات', art: () =>
+      build(path('M94 138 L97 52 L100 42 L103 52 L106 138Z','#e7d3a8') + rect(84,136,32,10,'#a8a29e') + circle(100,40,4,'#fbbf24') + tree(36,142,0) + tree(164,142,1)) +
+      ground(146,'#4b5563') + dashes(171) +
+      lane(drive(40,52,167, 6, 2, carV(40,145,'#dc2626'))) + '<g transform="translate(200 0) scale(-1 1)">' + lane(drive(60,52,196, 8, 5, carV(60,174,'#38bdf8'))) + '</g>' },
+    fuel: { label:'محطة وقود', icon:'⛽', sign:'محطة وقود', vehicles:'السيارات', art: () =>
+      build(rect(24,54,152,22,'#dc2626',' rx="5"') + text(100,70,13,'محطة وقود','#fff') + rect(40,76,7,72,'#cbd5e1') + rect(153,76,7,72,'#cbd5e1') +
+        times(2, i => rect(66+i*48,112,20,36,'#16a34a',' rx="3"') + anim('glow', 2, i, rect(70+i*48,117,12,9,'#bbf7d0')))) +
+      ground(148,'#4b5563') + lane(drive(72,52,186, 9, 4.5, carV(72,164,'#f59e0b'), 'stop')) },
+    factory: { label:'مصنع', icon:'🏭', vehicles:'الشاحنة', art: () =>
+      build(rect(44,48,18,70,'#b45309') + rect(78,34,18,84,'#b45309') + times(3, i => anim('smoke', 4, i*1.3, circle(53,42,9,'#cbd5e1'))) + times(3, i => anim('smoke', 5, i*1.7+.5, circle(87,28,9,'#e2e8f0'))) +
+        path('M28 180 V112 L68 90 V112 L108 90 V112 L148 90 V112 H176 V180Z','#64748b') + windows(40,130,5,1,27,0,18,16)) + ground(180,'#4b5563') +
+      lane(drive(60,76,192, 9, 4, truckV(60,154))) },
+    bridge: { label:'كوبري', icon:'🌉', vehicles:'السيارات', art: () =>
+      ground(150,'#0369a1') + times(3, i => anim('flow', 3, i, path('M-600 '+(162+i*14)+' H800','none',' stroke="#7dd3fc" stroke-width="2" stroke-dasharray="14 34" opacity=".8"'))) +
+      build(times(3, i => path('M'+(-20+i*80)+' 186 V126 Q'+(20+i*80)+' 76 '+(60+i*80)+' 126 V186 H'+(52+i*80)+' V132 Q'+(20+i*80)+' 96 '+(-12+i*80)+' 132 V186Z','#a8a29e'))) +
+      rect(-600,112,1400,16,'#57534e') + rect(-600,100,1400,3,'#cbd5e1') +
+      lane(drive(30,52,113, 6, 1, carV(30,91,'#dc2626')) + drive(110,52,113, 6, 4, carV(110,91,'#facc15'))) },
+    transit: { label:'محطة نقل جماعي', icon:'🚐', sign:'المواقف', vehicles:'الميكروباص', art: () =>
+      build(path('M24 66 Q100 34 176 66Z','#7c3aed') + times(4, i => rect(34+i*43,64,5,66,'#cbd5e1')) + rect(62,74,76,20,'#111827',' rx="4"') + text(100,89,12,'المواقف','#fde047')) +
+      ground(128,'#4b5563') + dashes(164) +
+      lane(drive(56,70,156, 8, 4.5, rect(56,126,70,26,'#f8fafc',' rx="9"') + times(3, i => rect(63+i*19,131,15,10,'#7dd3fc')) + rect(56,142,70,4,'#f97316') + wheels([70,112],152,6), 'stop')) +
+      '<g transform="translate(200 0) scale(-1 1)">' + lane(drive(56,70,194, 6, 2, rect(56,164,70,26,'#f8fafc',' rx="9"') + times(3, i => rect(63+i*19,169,15,10,'#7dd3fc')) + rect(56,180,70,4,'#2563eb') + wheels([70,112],190,6))) + '</g>' }
+  };
+  const SIZES = { s:'صغير', m:'متوسط', l:'كبير' };
+  const AD = { speed:1, dir:'rtl', on:true, tracks:1, bscale:100 };
+  const num = (v,d,a,b) => { v = parseFloat(v); return isNaN(v) ? d : Math.max(a, Math.min(b, v)); };
+  const animOf = it => { const a = Object.assign({}, AD, it.anim || {});
+    return { speed:num(a.speed,1,.25,3), dir:a.dir === 'ltr' ? 'ltr' : 'rtl', on:a.on !== false, tracks:num(a.tracks,1,1,2) >= 2 ? 2 : 1, bscale:num(a.bscale,100,60,140) }; };
+
+  const NPOS = ['top','bottom','right','left'];
+  const railOf = it => { const a = animOf(it), r = it.rail || {};
+    return { s1:num(r.s1, a.speed, .25, 3), s2:num(r.s2, a.speed, .25, 3), d1:r.d1 === 'up' ? 'up' : 'down', d2:r.d2 === 'down' ? 'down' : 'up', pos:NPOS.indexOf(r.pos) >= 0 ? r.pos : 'top' }; };
+  /* الاسم الافتراضي القديم «محطة قطار» لا يعتبر اسماً أدخله المدير */
+  const railName = it => { const t = String(it.title || '').trim(); return t === TYPES.train.label ? '' : t; };
+
+  /* محطة رأسية: رصيفان ومساران وقطاران فقط — كل الأبعاد نسبية فتتبع حجم المعلم */
+  function railHTML(it, i, size, a, z, L){
+    const r = railOf(it), name = railName(it), desc = String(it.desc || '').trim();
+    const horiz = !!L && L.dir === 'h';
+    const ratio = L ? (L.w && L.h ? (horiz ? L.w / L.h : L.h / L.w) : (horiz ? 2.2 : 2)) : 2;
+    const cars = L ? Math.max(3, Math.min(8, Math.round(ratio * 1.6))) : 3;
+    if(horiz && (r.pos === 'right' || r.pos === 'left')) r.pos = 'top';
+    const wid = (52 * num(z.vw,100,50,180) / 100).toFixed(1), len = (55 * num(z.vh,100,50,180) / 100).toFixed(1);
+    const track = (cls, dir, speed, color) => {
+      const dur = 7 / speed;
+      return '<div class="rail-track ' + cls + '"><i></i><i></i><div class="a rail-run ' + dir + '" style="--len:' + len + '%;--wid:' + wid + '%;animation-duration:' + dur.toFixed(2) + 's;animation-delay:-' + (dur / 2).toFixed(2) + 's">' +
+        '<div class="rail-train" style="--c:' + color + '">' + '<b class="rail-car"></b>'.repeat(cars) + '</div></div></div>';
+    };
+    const label = (name || desc) ? '<div class="lm-label">' + labelHTML(it, name, desc) + '</div>' : '';
+    return '<div class="lm-card lm-rail lm-' + size + (L ? ' lm-fx lm-rail-' + L.dir : '') + (label ? ' np-' + r.pos : '') + (a.on ? '' : ' lm-still') + '" data-item-id="' + esc(it.id) + '" style="--i:' + (i % 8) + '" role="group" aria-label="' + esc(name || TYPES.train.label) + '">' +
+      label + '<div class="rail"><div class="rail-plat l"></div><div class="rail-plat c"></div><div class="rail-plat r"></div>' +
+      track('t1', r.d1, r.s1, '#1d4ed8') + track('t2', r.d2, r.s2, '#b91c1c') + '</div></div>';
+  }
+
+  /* ---------- التخطيط: عنصر منفرد ثم افتراضي النوع ثم التصميم الأصلي ---------- */
+  function cleanLayout(l){
+    if(!l || (l.dir !== 'v' && l.dir !== 'h')) return null;
+    return { dir:l.dir, span:l.span === 'street' ? 'street' : 'col', w:l.w > 0 ? num(l.w, 0, 60, 2000) : 0, h:l.h > 0 ? num(l.h, 0, 90, 2000) : 0 };
+  }
+  const typeDefault = kind => (getProjectData().lmDefaults || {})[kind] || null;
+  const layoutOf = it => cleanLayout(it.layout || typeDefault(it.kind));
+  const isWide = it => { const l = layoutOf(it); return !!l && l.span === 'street'; };
+  const ratioOf = (L, kind) => L.dir === 'h' ? (kind === 'train' ? 2.4 : 16 / 9) : (kind === 'train' ? 1 / 2 : 3 / 4);
+  /* الحقل الفارغ في التخطيط يأخذ ما ضُبط في قسم «أحجام العناصر» إن وُجد */
+  function applyBox(el, it, preview){
+    const L = layoutOf(it); if(!el || !L) return;
+    const z = preview ? Sizes.typeOf('lm:' + it.kind) : Sizes.of(it);
+    const h = L.h || +z.h || 0;
+    el.style.width = L.w ? 'min(' + L.w + 'px,100%)' : (z.w > 0 && z.w < 100 ? z.w + '%' : '100%');
+    el.style.height = h ? h + 'px' : '';
+    el.style.aspectRatio = h ? 'auto' : String(ratioOf(L, it.kind));
+  }
+  function labelHTML(it, name, desc){
+    return (name ? Links.wrap('lm:' + it.id + ':title', esc(name)) : '') + (desc ? '<small>' + Links.wrap('lm:' + it.id + ':desc', esc(desc)) + '</small>' : '');
+  }
+
+  /* ---------- توزيع المشهد حسب المساحة ----------
+     لا يتم مط الرسم: لوحة الرسم تأخذ نفس نسبة المساحة، ثم تُضاف عناصر على الجانبين (العرض)
+     أو أدوار وحارات وسماء (الارتفاع). أي نوع جديد بدون إعداد خاص يأخذ أشجاراً وطريقاً. */
+  const palm = (x,g) => rect(x-3,g-46,6,46,'#8b5e3c') + anim('sway', 5, x % 3, path('M'+x+' '+(g-46)+' q-22 -10 -26 10 q14 -10 26 -2 q-4 -22 -22 -20 q18 -8 22 12 q4 -20 22 -12 q-18 -2 -22 20 q12 -8 26 2 q-4 -20 -26 -10Z','#15803d'));
+  const lamp = (x,g) => rect(x-2,g-52,4,52,'#94a3b8') + circle(x,g-55,5,'#fde68a') + anim('glow', 3, x % 4, circle(x,g-55,12,'#fde68a',' opacity=".25"'));
+  const block = (x,g,w,h,c,roof) => rect(x,g-h,w,h,c) + rect(x-3,g-h-6,w+6,7,roof) + windows(x+7,g-h+9,Math.max(1,Math.floor((w-8)/22)),Math.max(1,Math.floor((h-14)/24)),22,24,14,14);
+  const SCENE = {
+    bus:      { g:122, u:74, below:'road', side:x => rect(x+6,70,62,9,'#0f766e',' rx="4"') + rect(x+12,79,5,43,'#94a3b8') + rect(x+56,79,5,43,'#94a3b8') + circle(x+34,96,6,'#f1c9a5') + rect(x+28,102,12,20,'#2563eb',' rx="5"') },
+    mosque:   { g:180, u:64, below:'plaza', side:(x,i) => i % 2 ? palm(x+32,180) : rect(x,132,64,48,'#e7d3a8') + times(2, k => path('M'+(x+6+k*30)+' 180 V156 Q'+(x+17+k*30)+' 138 '+(x+28+k*30)+' 156 V180Z','#7c4a21')) + rect(x,126,64,7,'#0f766e') },
+    land:     { g:150, u:56, below:'sand', after:true, side:x => rect(x+8,122,5,32,'#6b4f2c') + rect(x+40,122,5,32,'#6b4f2c') + rect(x,130,56,3,'#8a6a3f') + rect(x,143,56,3,'#8a6a3f') + path('M'+(x+20)+' 180 l4 -12 l3 10 l5 -14 l2 16Z','#4d7c0f') },
+    home:     { g:186, u:76, below:'road', floors:27, side:(x,i,fl) => block(x+8,186,60,86+(i%2)*28+27*fl,['#c98f63','#b9a68b','#9db4c0'][i%3],'#7c2d12') },
+    metro:    { g:108, u:58, below:'rail', side:x => lamp(x+29,108) + rect(x+8,98,20,10,'#94a3b8') },
+    parking:  { g:108, u:58, below:'road', side:(x,i) => rect(x+2,112,3,36,'#e5e7eb') + carV(x+5,120,['#2563eb','#e11d48','#f1f5f9','#7c3aed'][i%4]) },
+    hospital: { g:180, u:76, below:'road', floors:26, side:(x,i,fl) => block(x+4,180,70,74+26*fl,'#e2e8f0','#94a3b8') },
+    school:   { g:180, u:76, below:'road', side:(x,i) => block(x+4,180,70,66,'#fbbf24','#9a3412') },
+    park:     { g:152, u:66, below:'grass', after:true, side:(x,i) => tree(x+33,150+(i%2)*14,i) + (i%2 ? rect(x+16,176,32,6,'#a8a29e') : circle(x+10,184,3.5,'#facc15') + circle(x+54,178,3.5,'#f43f5e')) },
+    square:   { g:142, u:56, below:'road', side:(x,i) => i % 2 ? tree(x+28,142,i) : lamp(x+28,146) },
+    fuel:     { g:148, u:54, below:'road', side:(x,i) => rect(x+14,112,20,36,'#16a34a',' rx="3"') + anim('glow', 2, i, rect(x+18,117,12,9,'#bbf7d0')) + rect(x+4,90,40,8,'#dc2626',' rx="3"') + rect(x+22,98,4,14,'#cbd5e1') },
+    factory:  { g:180, u:80, below:'road', side:(x,i) => anim('smoke', 5, i*1.4, circle(x+58,92,8,'#cbd5e1')) + rect(x+50,98,16,50,'#b45309') + path('M'+x+' 180 V140 L'+(x+40)+' 122 V140 L'+(x+80)+' 122 V180Z','#475569') + windows(x+10,150,3,1,24,0,16,14) },
+    bridge:   { g:186, u:80, below:'water', side:x => path('M'+x+' 186 V126 Q'+(x+40)+' 76 '+(x+80)+' 126 V186 H'+(x+72)+' V132 Q'+(x+40)+' 96 '+(x+8)+' 132 V186Z','#a8a29e') },
+    transit:  { g:128, u:60, below:'road', side:x => path('M'+(x+4)+' 78 Q'+(x+30)+' 56 '+(x+56)+' 78Z','#7c3aed') + rect(x+28,76,4,52,'#cbd5e1') + circle(x+14,108,5,'#f1c9a5') + rect(x+9,113,10,15,'#16a34a',' rx="4"') }
+  };
+  const DEFAULT_SCENE = { g:180, u:66, below:'road', side:(x,i) => tree(x+33,180,i) };
+
+  function bottomArea(kind, y0, depth, x0, x1){
+    const W = x1 - x0;
+    if(kind === 'road' || kind === 'rail'){
+      const lanes = Math.max(1, Math.floor(depth / 38)), lh = depth / lanes;
+      return rect(x0, y0, W, depth + 40, kind === 'rail' ? '#111827' : '#4b5563') + times(lanes, n => {
+        const b = y0 + lh * (n + 1) - 5, col = ['#dc2626','#2563eb','#16a34a','#f59e0b','#7c3aed'][n % 5];
+        const v = kind === 'rail' ? drive(-20, 242, b, 8, n * 2.3, trainV(-20, b - 36, col)) : drive(70, 52, b, 7 + n % 3, n * 2.1, carV(70, b - 27, col));
+        const inner = n % 2 ? '<g transform="translate(200 0) scale(-1 1)">' + lane(v) + '</g>' : lane(v);
+        return (kind === 'rail' ? rect(x0, b, W, 3, '#94a3b8') : dashes(y0 + lh * (n + 1) - 2)) + inner;
+      });
+    }
+    const base = { grass:'#22c55e', plaza:'#a8a29e', sand:'#a98553', water:'#0369a1' }[kind];
+    const rows = Math.max(1, Math.floor(depth / 44)), cols = Math.max(2, Math.floor(W / 56));
+    return rect(x0, y0, W, depth + 40, base) + times(rows, r => times(cols, c => {
+      const x = x0 + (c + .5 + (r % 2) * .25) * W / cols, y = y0 + (r + 1) * depth / rows - 4;
+      if(kind === 'grass') return (c + r) % 2 ? tree(x, y, c) : circle(x, y - 6, 4, ['#f43f5e','#facc15','#a855f7'][c % 3]);
+      if(kind === 'plaza') return (c + r) % 3 === 0 ? palm(x, y) : rect(x - 20, y - 12, 40, 2, '#d6d3d1');
+      if(kind === 'water') return anim('flow', 3, c, path('M' + x0 + ' ' + (y - 8) + ' H' + x1, 'none', ' stroke="#7dd3fc" stroke-width="2" stroke-dasharray="14 34" opacity=".6"'));
+      return path('M' + (x - 8) + ' ' + y + ' l4 -12 l3 10 l5 -14 l2 16Z', '#4d7c0f');
+    }));
+  }
+
+  /* يبني محتوى SVG لمساحة نسبتها ratio = العرض ÷ الارتفاع */
+  function scene(spec, ratio){
+    const t = TYPES[spec.k] || TYPES.land, S = SCENE[spec.k] || DEFAULT_SCENE;
+    const W = Math.round(200 * Math.max(1, ratio)), H = Math.round(200 * Math.max(1, 1 / ratio));
+    const x0 = 100 - W / 2, x1 = 100 + W / 2, top = 200 - H, extra = H - 200;
+    const lift = Math.round(Math.min(extra * .55, 260));
+    const sky = extra - lift;
+    const fl = S.floors ? Math.min(14, Math.floor(sky / S.floors)) : 0;
+    P = Object.assign({}, spec.p, { x0:x0 - 20, x1:x1 + 20, fl });
+    let sides = '';
+    const side = (x1 - x0 - 200) / 2, count = Math.floor(side / S.u);
+    for(let i = 0; i < count; i++){
+      const step = side / count, off = i * step + (step - S.u) / 2;
+      sides += S.side(x0 + off, i, fl) + S.side(200 + side - off - S.u, i + 1, fl);
+    }
+    P.signKey = spec.s;
+    const art = t.art();
+    P.signKey = '';
+    let skyArt = '';
+    if(sky - fl * (S.floors || 0) > 40){
+      const free = sky - fl * (S.floors || 0), n = Math.max(1, Math.floor(free / 70));
+      skyArt = circle(x1 - 30, top + 26, 13, '#fde68a') + times(n, i => anim('glow', 6, i, '<g opacity=".8">' + circle(x0 + 40 + (i * 83) % (W - 70), top + 24 + i * (free / n), 12, '#e2e8f0') +
+        circle(x0 + 56 + (i * 83) % (W - 70), top + 28 + i * (free / n), 9, '#e2e8f0') + circle(x0 + 27 + (i * 83) % (W - 70), top + 29 + i * (free / n), 8, '#e2e8f0') + '</g>'));
+    }
+    const main = S.after ? art + sides : sides + art;
+    const below = lift > 0 ? bottomArea(S.below, 200 - lift, lift, x0, x1) : '';
+    return { box:x0 + ' ' + top + ' ' + W + ' ' + H, html:skyArt + '<g transform="translate(0 ' + (-lift) + ')">' + main + '</g>' + below };
+  }
+  function fit(art){
+    const w = art.clientWidth, h = art.clientHeight; if(!w || !h) return;
+    const ratio = Math.max(.15, Math.min(8, w / h)), old = +art.dataset.ratio || 0;
+    if(old && Math.abs(ratio - old) / old < .02) return;
+    let spec; try { spec = JSON.parse(art.dataset.spec); } catch(e){ return; }
+    const sc = scene(spec, ratio), svg = art.firstElementChild;
+    svg.setAttribute('viewBox', sc.box); svg.innerHTML = sc.html; art.dataset.ratio = ratio;
+  }
+  let ro = null;
+  const watched = new Set();
+  function fitAll(root){
+    if(!root) return;
+    watched.forEach(a => { if(!a.isConnected){ if(ro) ro.unobserve(a); watched.delete(a); } });
+    if(!ro && window.ResizeObserver) ro = new ResizeObserver(es => { es.forEach(e => fit(e.target)); if(es.some(e => e.target.closest('.lmw-wrap'))) Roads.relayout(); });
+    root.querySelectorAll('.lm-art').forEach(a => { fit(a); if(ro){ ro.observe(a); watched.add(a); } });
+  }
+
+  function cardHTML(it, i, sizeOverride){
+    const t = TYPES[it.kind] || TYPES.land, size = SIZES[it.size] ? it.size : 'm';
+    const a = animOf(it), z = sizeOverride || Sizes.of(it), L = layoutOf(it);
+    if(it.kind === 'train') return railHTML(it, i, size, a, z, L);
+    const p = { speed:a.speed, dir:a.dir, tracks:a.tracks, bs:(a.bscale/100).toFixed(2), vw:(num(z.vw,100,50,180)/100).toFixed(2), vh:(num(z.vh,100,50,180)/100).toFixed(2), fl:0 };
+    const signKey = t.sign ? 'lm:' + it.id + ':sign' : '';
+    const title = it.title || t.label;
+    let art;
+    if(L){
+      const spec = { k:TYPES[it.kind] ? it.kind : 'land', s:signKey, p };
+      const sc = scene(spec, L.w && L.h ? L.w / L.h : ratioOf(L, it.kind));
+      art = '<div class="lm-art" data-spec="' + esc(JSON.stringify(spec)) + '"><svg viewBox="' + sc.box + '" preserveAspectRatio="xMidYMax meet">' + sc.html + '</svg></div>';
+    } else {
+      P = Object.assign({ signKey }, p);
+      art = '<svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMax meet">' + t.art() + '</svg>';
+      P.signKey = '';
+    }
+    const label = '<div class="lm-label">' + labelHTML(it, title, it.desc) + '</div>';
+    return '<div class="lm-card lm-' + size + (L ? ' lm-fx lm-' + L.dir : '') + (a.on ? '' : ' lm-still') + '" data-item-id="' + esc(it.id) + '" style="--i:' + (i % 8) + '" role="group" aria-label="' + esc(title) + '">' +
+      (L ? label + art : art + label) + '</div>';
+  }
+
+  /* ---------- حقول التخطيط في لوحة التحكم ---------- */
+  function formLayout(){
+    const dir = $('lm-layout').value;
+    if(dir === 'auto') return { dir:'auto' };
+    return { dir, span:$('lm-span').value, w:Math.max(0, parseInt($('lm-bw').value, 10) || 0), h:Math.max(0, parseInt($('lm-bh').value, 10) || 0) };
+  }
+  function setLayout(l){
+    const c = cleanLayout(l);
+    $('lm-layout').value = c ? c.dir : 'auto'; $('lm-span').value = c ? c.span : 'col';
+    $('lm-bw').value = c && c.w ? c.w : ''; $('lm-bh').value = c && c.h ? c.h : ''; $('lm-def').checked = false;
+  }
+  function syncLayoutForm(){
+    const manual = $('lm-layout').value !== 'auto', rail = $('lm-kind').value === 'train', h = manual && $('lm-layout').value === 'h';
+    $('lm-section').querySelectorAll('.lm-manual').forEach(e => e.style.display = manual ? '' : 'none');
+    $('lm-section').querySelectorAll('.lm-auto').forEach(e => e.style.display = manual ? 'none' : '');
+    if(!rail) return;
+    ['lm-d1','lm-d2'].forEach(id => {
+      const o = $(id).options;
+      o[0].textContent = h ? 'من اليسار إلى اليمين' : 'من أعلى إلى أسفل';
+      o[1].textContent = h ? 'من اليمين إلى اليسار' : 'من أسفل إلى أعلى';
+    });
+  }
+  function stepDim(id, by){
+    const el = $(id), min = id === 'lm-bw' ? 60 : 90;
+    let v = parseInt(el.value, 10);
+    if(!v){ const c = $('lm-preview').firstElementChild; v = c ? (id === 'lm-bw' ? c.offsetWidth : c.offsetHeight) : 160; }
+    el.value = Math.max(min, Math.min(2000, v + by)); preview();
+  }
+  function resetLayout(){ setLayout(typeDefault($('lm-kind').value)); preview(); }
+  function saveLayout(data, item, prev){
+    const l = item.layout, manual = l.dir !== 'auto';
+    if($('lm-def').checked){
+      data.lmDefaults = Object.assign({}, data.lmDefaults);
+      if(manual) data.lmDefaults[item.kind] = Object.assign({}, l); else delete data.lmDefaults[item.kind];
+    }
+    /* التخطيط الجديد هو المرجع: يلغي الحجم الفردي القديم لنفس المعلم */
+    if(manual) Sizes.setItem(data, item.id, { w:null, h:null });
+    /* «التصميم الأصلي» لا يُخزَّن إلا إذا كان للنوع افتراضي مختلف يجب تجاوزه */
+    if(!manual && !(data.lmDefaults || {})[item.kind]) delete item.layout;
+  }
+  function keepFields(prev, item){
+    const out = Object.assign({}, prev, item);
+    if(!item.layout) delete out.layout;
+    return out;
+  }
+  function initLayoutForm(){
+    $('lm-kind').addEventListener('change', () => { if(!$('lm-id').value) setLayout(typeDefault($('lm-kind').value)); });
+  }
+
+  /* إيقاف حركة المعالم خارج الشاشة للحفاظ على السرعة */
+  const io = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin:'120px' }) : null;
+  function watch(){
+    if(io){ io.disconnect(); document.querySelectorAll('#street .lm-card').forEach(c => io.observe(c)); }
+    fitAll(document.getElementById('street'));
+  }
+
+  /* ---------- لوحة التحكم ---------- */
+  let ready = false;
+  /* أبعاد المحطة تُحفظ في data.sizes.items — نفس مصدر قسم الأحجام */
+  const DIMS = { w:'lm-w', h:'lm-h', vw:'lm-vw', vh:'lm-vh' };
+  let dims = {};   // ما غيّره المدير فقط: رقم = قيمة جديدة، null = رجوع للافتراضي
+  function fillDims(){
+    const id = $('lm-id').value;
+    const z = Sizes.of({ type:'landmark', kind:'train', id });
+    const def = { w:100, h:Math.round(($('right-column-items').clientWidth || 150) * ({ s:4/3, m:2, l:2.5 })[$('lm-size').value]), vw:100, vh:100 };
+    const base = Sizes.typeOf('lm:train');
+    Object.keys(DIMS).forEach(k => {
+      const v = dims[k] === null ? base[k] : (dims[k] !== undefined ? dims[k] : z[k]);
+      $(DIMS[k]).value = v || def[k];
+      $(DIMS[k] + '-out').textContent = v || (k === 'h' ? 'تلقائي' : def[k]);
+    });
+  }
+  function formSize(){
+    const z = Object.assign({}, Sizes.of({ type:'landmark', kind:$('lm-kind').value, id:$('lm-id').value })), base = Sizes.typeOf('lm:' + $('lm-kind').value);
+    if($('lm-kind').value === 'train') Object.keys(dims).forEach(k => { if(dims[k] === null) z[k] = base[k]; else z[k] = dims[k]; });
+    return z;
+  }
+  function resetSize(){ Object.keys(DIMS).forEach(k => dims[k] = null); preview(); }
+  function initForm(){
+    if(ready) return; ready = true;
+    Object.keys(DIMS).forEach(k => $(DIMS[k]).addEventListener('input', () => { dims[k] = +$(DIMS[k]).value; }));
+    $('lm-kind').innerHTML = Object.keys(TYPES).map(k => '<option value="' + k + '">' + TYPES[k].icon + ' ' + TYPES[k].label + '</option>').join('');
+    initLayoutForm();
+    $('lm-section').addEventListener('input', preview);
+    $('lm-section').addEventListener('change', preview);
+  }
+  function formItem(){
+    const kind = $('lm-kind').value;
+    return { type:'landmark', id:$('lm-id').value || 'preview', kind, side:$('lm-side').value, size:$('lm-size').value,
+      title:$('lm-title').value.trim() || (kind === 'train' ? '' : TYPES[kind].label), desc:$('lm-desc').value.trim(),
+      anim:{ speed:+$('lm-speed').value / 100, dir:$('lm-dir').value, on:$('lm-on').checked, tracks:2, bscale:+$('lm-bscale').value },
+      rail:{ s1:+$('lm-s1').value / 100, s2:+$('lm-s2').value / 100, d1:$('lm-d1').value, d2:$('lm-d2').value, pos:$('lm-npos').value },
+      layout:formLayout() };
+  }
+  function preview(){
+    if(!ready || !$('lm-section').offsetParent) return;
+    syncLayoutForm();
+    const it = formItem();
+    $('lm-speed-out').textContent = it.anim.speed.toFixed(2); $('lm-bscale-out').textContent = it.anim.bscale;
+    const rail = it.kind === 'train';
+    $('lm-rail-box').style.display = rail ? '' : 'none';
+    $('lm-section').querySelectorAll('.lm-generic').forEach(e => e.style.display = rail ? 'none' : '');
+    $('lm-s1-out').textContent = it.rail.s1.toFixed(2); $('lm-s2-out').textContent = it.rail.s2.toFixed(2);
+    if(rail) fillDims();
+    const box = $('lm-preview'), col = document.getElementById('right-column-items').clientWidth || 160, z = formSize();
+    const L = layoutOf(it), street = document.querySelector('.street-grid').clientWidth || 320;
+    box.style.width = (L && L.span === 'street' ? street : Math.max(150, col)) + 'px';
+    box.innerHTML = cardHTML(it, 0, z).replace(/ data-item-id="[^"]*"/, '');
+    if(L) applyBox(box.firstChild, it, true); else Sizes.style(box.firstChild, z);
+    fitAll(box);
+  }
+  function fillAfter(selected){
+    const side = $('lm-side').value, id = $('lm-id').value;
+    const items = getProjectData().items.filter(i => i.side === side && i.id !== id);
+    $('lm-after').innerHTML = '<option value="^">أعلى الصف</option>' +
+      items.map((it, n) => '<option value="' + esc(it.id) + '">بعد ' + (n + 1) + ' — ' + esc(itemName(it)) + '</option>').join('') +
+      '<option value="$">أسفل الصف</option>';
+    $('lm-after').value = selected || '$';
+    if(!$('lm-after').value) $('lm-after').value = '$';
+  }
+  function setRail(it){
+    const r = railOf(it);
+    $('lm-s1').value = Math.round(r.s1 * 100); $('lm-s2').value = Math.round(r.s2 * 100); $('lm-d1').value = r.d1; $('lm-d2').value = r.d2; $('lm-npos').value = r.pos;
+    dims = {};
+  }
+  function setAnim(a){
+    $('lm-speed').value = Math.round(a.speed * 100); $('lm-dir').value = a.dir; $('lm-on').checked = a.on; $('lm-bscale').value = a.bscale;
+  }
+  function reset(){
+    initForm();
+    $('lm-id').value = ''; $('lm-title').value = ''; $('lm-desc').value = ''; setAnim(AD); setRail({}); $('lm-same').checked = false;
+    setLayout(typeDefault($('lm-kind').value));
+    fillAfter('$'); $('lm-save').textContent = 'إضافة المعلم ➕'; preview();
+  }
+  function save(){
+    const data = getProjectData(), id = $('lm-id').value, after = $('lm-after').value, item = formItem();
+    item.id = id || 'lm_' + Date.now().toString(36);
+    const old = data.items.findIndex(i => i.id === id);
+    const prev = old >= 0 ? data.items.splice(old, 1)[0] : null;
+    saveLayout(data, item, prev);
+    let at = data.items.length;
+    if(after === '^') at = 0;
+    else if(after !== '$'){ const a = data.items.findIndex(i => i.id === after); if(a >= 0) at = a + 1; }
+    data.items.splice(at, 0, prev ? keepFields(prev, item) : item);
+    if($('lm-same').checked) data.items.forEach(i => { if(i.type === 'landmark' && i.kind === item.kind){ i.anim = Object.assign({}, item.anim); i.rail = Object.assign({}, item.rail, { pos:(i.rail || {}).pos || item.rail.pos }); } });
+    if(item.kind === 'train' && Object.keys(dims).length) Sizes.setItem(data, item.id, dims);
+    saveProjectData(data); reset(); renderItemsTable();
+    toast(Cloud.isReady() ? (id ? 'تم حفظ المعلم ✔' : 'تمت إضافة المعلم ✔') : '⚠️ حُفظ على هذا الجهاز فقط — السحابة غير متصلة');
+  }
+  function edit(id){
+    initForm();
+    const data = getProjectData(), it = data.items.find(i => i.id === id); if(!it) return;
+    $('lm-id').value = it.id; $('lm-kind').value = it.kind; $('lm-side').value = it.side; $('lm-size').value = it.size || 'm';
+    $('lm-title').value = it.kind === 'train' ? railName(it) : (it.title || ''); $('lm-desc').value = it.desc || ''; setAnim(animOf(it)); setRail(it); $('lm-same').checked = false;
+    setLayout(it.layout || typeDefault(it.kind));
+    const col = data.items.filter(i => i.side === it.side), n = col.findIndex(i => i.id === id);
+    fillAfter(n <= 0 ? '^' : (n === col.length - 1 ? '$' : col[n-1].id));
+    $('lm-save').textContent = 'حفظ التعديل 💾'; preview();
+    $('lm-section').scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  function renderList(){
+    initForm();
+    const data = getProjectData(), all = data.items.filter(i => i.type === 'landmark');
+    $('lm-list').innerHTML = all.length ? all.map(it => {
+      const idx = data.items.indexOf(it), t = TYPES[it.kind] || TYPES.land;
+      return '<div class="rd-item"><div class="rd-info">' + t.icon + ' ' + esc(itemName(it)) + '<small>' + t.label + ' · ' + (it.side === 'right' ? 'الصف الأيمن' : 'الصف الأيسر') + '</small></div>' +
+        '<button type="button" class="rd-btn" onclick="Landmarks.edit(\'' + esc(it.id) + '\')">تعديل ✏️</button>' +
+        '<button type="button" class="rd-btn" onclick="viewItem(\'' + esc(it.id) + '\')" aria-label="عرض">👁</button>' +
+        '<button type="button" class="rd-btn" onclick="moveItem(' + idx + ',-1)" aria-label="لأعلى">⬆</button>' +
+        '<button type="button" class="rd-btn" onclick="moveItem(' + idx + ',1)" aria-label="لأسفل">⬇</button>' +
+        '<button type="button" class="rd-btn red" onclick="deleteItem(\'' + esc(it.id) + '\')" aria-label="حذف">🗑️</button></div>';
+    }).join('') : '<p class="rd-hint">لا توجد معالم مضافة بعد.</p>';
+    if(!$('lm-id').value) fillAfter($('lm-after').value);
+    else if(!data.items.some(i => i.id === $('lm-id').value)) reset();
+    preview();
+  }
+  return { TYPES, cardHTML, watch, fillAfter, save, edit, reset, resetSize, renderList, preview, layoutOf, applyBox, isWide, resetLayout, stepDim };
+})();
+
+/* =========================================================
+   التحكم في أحجام العناصر — data.sizes { col, types:{}, items:{} }
+   الأولوية: حجم العنصر المنفرد ثم حجم النوع ثم الافتراضي
+   الشوارع تُعدَّل في إعداداتها الأصلية نفسها (الطول والعرض) فلا يوجد تعارض
+   ========================================================= */
+const Sizes = (function(){
+  const $ = id => document.getElementById(id);
+  const store = () => { const s = getProjectData().sizes || {}; return { col:s.col || 170, types:s.types || {}, items:s.items || {} }; };
+  const keyOf = it => it.type === 'shop' ? 'shop' : (it.type === 'landmark' ? 'lm:' + it.kind : 'divider');
+  const of = it => { const s = store(); return Object.assign({}, s.types[keyOf(it)], s.items[it.id]); };
+  const typeOf = k => Object.assign({}, store().types[k]);
+  function setItem(data, id, patch){
+    const s = store(), z = Object.assign({}, s.items[id]);
+    Object.keys(patch).forEach(k => { if(patch[k] === null) delete z[k]; else z[k] = patch[k]; });
+    if(Object.keys(z).length) s.items[id] = z; else delete s.items[id];
+    data.sizes = s;
+  }
+  function style(el, z){
+    if(!el) return;
+    const w = +z.w, h = +z.h;
+    el.style.width = w && w < 100 ? w + '%' : '';
+    el.style.justifySelf = w && w < 100 ? 'center' : '';
+    el.style.height = h ? h + 'px' : '';
+    el.style.aspectRatio = h ? 'auto' : '';
+  }
+  function apply(){
+    document.documentElement.style.setProperty('--card-max', store().col + 'px');
+    const map = {}; getProjectData().items.forEach(i => map[i.id] = i);
+    document.querySelectorAll('#street [data-item-id]').forEach(el => {
+      const it = map[el.dataset.itemId]; if(!it) return;
+      if(it.type === 'landmark' && Landmarks.layoutOf(it)) Landmarks.applyBox(el, it); else style(el, of(it));
+    });
+  }
+  function clearLayout(data, x){
+    if(x.road) return;
+    const strip = o => { if(o){ delete o.w; delete o.h; } };
+    const all = x.mode === 't' && $('sz-clear').checked;
+    if(x.mode === 't' && x.id.indexOf('lm:') === 0) strip((data.lmDefaults || {})[x.id.slice(3)]);
+    data.items.forEach(i => { if(i.type === 'landmark' && ((x.mode === 'i' && i.id === x.id) || (all && keyOf(i) === x.id))) strip(i.layout); });
+  }
+
+  /* ---------- لوحة التحكم ---------- */
+  let draft = {}, target = '', dirty = false, ready = false;
+  const nameOf = it => itemName(it);
+  function options(){
+    const d = getProjectData(), kinds = Object.keys(Landmarks.TYPES);
+    let h = '<optgroup label="كل العناصر من نفس النوع"><option value="t|shop">🏪 كل المحلات</option><option value="t|divider">🖼️ كل الفواصل الترويجية</option><option value="t|road">🛣️ كل الشوارع والطرق الفاصلة</option>' +
+      kinds.map(k => '<option value="t|lm:' + k + '">' + Landmarks.TYPES[k].icon + ' كل: ' + Landmarks.TYPES[k].label + '</option>').join('') + '</optgroup><optgroup label="عنصر منفرد">';
+    h += d.items.map(i => '<option value="i|' + esc(i.id) + '">' + (i.side === 'right' ? 'يمين' : 'يسار') + ' — ' + esc(nameOf(i)) + '</option>').join('');
+    h += (d.roads || []).map(r => '<option value="r|' + esc(r.id) + '">طريق — ' + esc(r.name || 'بدون اسم') + '</option>').join('');
+    return h + '</optgroup>';
+  }
+  /* ماذا يمثل الهدف المختار: عنصر للمعاينة + القيم الحالية */
+  function info(){
+    const d = getProjectData(), s = store(), [mode, id] = [target.slice(0,1), target.slice(2)];
+    if(mode === 'r' || (mode === 't' && id === 'road')){
+      const r = mode === 'r' ? (d.roads || []).find(x => x.id === id) : (d.roads || [])[0];
+      return { road:true, mode, id, sample:r };
+    }
+    if(mode === 'i'){
+      const it = d.items.find(i => i.id === id);
+      return { mode, id, sample:it, saved:s.items[id] || {}, base:it ? s.types[keyOf(it)] || {} : {} };
+    }
+    let it = d.items.find(i => keyOf(i) === id);
+    if(!it && id.indexOf('lm:') === 0) it = { type:'landmark', id:'sample', kind:id.slice(3), title:Landmarks.TYPES[id.slice(3)].label, size:'m' };
+    return { mode, id, sample:it, saved:s.types[id] || {}, base:{} };
+  }
+  function load(){
+    const x = info(); draft = {}; dirty = false;
+    if(x.road){
+      const r = Object.assign({ len:100, wid:56, orient:'h', unit:'%' }, x.sample || {}), v = x.mode === 'r' && r.orient === 'v';
+      draft = v ? { w:r.wid, h:r.len } : { w:r.len, h:r.wid };
+      $('sz-w-label').textContent = v ? 'العرض (px)' : 'الطول على الصف (' + (x.mode === 'r' ? r.unit : '%') + ')';
+      $('sz-h-label').textContent = v ? 'الارتفاع (px)' : 'العرض / السُمك (px)';
+    } else {
+      draft = Object.assign({}, x.base, x.saved);
+      $('sz-w-label').textContent = 'العرض (% من عرض الصف)';
+      $('sz-h-label').textContent = 'الارتفاع (px) — فارغ = تلقائي';
+    }
+    const veh = !x.road && x.sample && x.sample.type === 'landmark' && Landmarks.TYPES[x.sample.kind] && Landmarks.TYPES[x.sample.kind].vehicles;
+    $('sz-veh').style.display = veh ? '' : 'none';
+    if(veh) $('sz-veh-title').textContent = 'حجم ' + veh;
+    $('sz-clear-box').style.display = x.mode === 't' && !x.road ? '' : 'none';
+    $('sz-clear').checked = false;
+    fill(); preview();
+  }
+  function fill(){
+    const road = info().road;
+    $('sz-w').value = draft.w || (road ? '' : 100); $('sz-h').value = draft.h || '';
+    $('sz-vw').value = draft.vw || 100; $('sz-vh').value = draft.vh || 100;
+  }
+  function preview(){
+    const box = $('sz-preview'); if(!box.offsetParent) return;
+    const x = info(), col = document.getElementById('right-column-items').clientWidth || 160;
+    box.style.width = col + 'px';
+    if(!x.sample){ box.innerHTML = '<p class="rd-hint">لا يوجد عنصر من هذا النوع للمعاينة بعد.</p>'; return; }
+    if(x.road){ box.innerHTML = Roads.strip(roadWith(x.sample, x)); return; }
+    const it = x.sample;
+    const html = it.type === 'shop' ? shopCardHTML(it, 0) : (it.type === 'landmark' ? Landmarks.cardHTML(it, 0, draft) : dividerCardHTML(it, 0));
+    box.innerHTML = html.replace(/ data-item-id="[^"]*"/, '').replace('<button type="button"', '<button type="button" tabindex="-1"');
+    style(box.firstElementChild, draft);
+  }
+  function roadWith(r, x){
+    const o = Object.assign({}, r);
+    if(x.mode === 'r' && o.orient === 'v'){ o.wid = +draft.w || o.wid; o.len = +draft.h || o.len; }
+    else { o.len = +draft.w || o.len; o.wid = +draft.h || o.wid; if(x.mode === 't' && o.orient !== 'v') o.unit = '%'; }
+    return o;
+  }
+  function read(){
+    const n = id => { const v = parseFloat($(id).value); return isNaN(v) ? undefined : v; };
+    draft = { w:n('sz-w'), h:n('sz-h'), vw:n('sz-vw'), vh:n('sz-vh') };
+  }
+  function zoom(f){
+    const x = info(), box = $('sz-preview').firstElementChild; read();
+    if(x.road){ if(draft.w) draft.w = Math.round(draft.w * f); if(draft.h) draft.h = Math.round(draft.h * f); }
+    else {
+      const h = draft.h || (box ? box.offsetHeight : 150);
+      draft.w = Math.max(30, Math.min(100, Math.round((draft.w || 100) * f))); draft.h = Math.max(60, Math.min(1500, Math.round(h * f)));
+    }
+    dirty = true; fill(); preview();
+  }
+  const clamp = (v, a, b) => v === undefined ? undefined : Math.max(a, Math.min(b, Math.round(v)));
+  function commit(data, msg){
+    dirty = false; saveProjectData(data); renderItemsTable(); load();
+    toast(Cloud.isReady() ? msg : '⚠️ حُفظ على هذا الجهاز فقط — السحابة غير متصلة');
+  }
+  function save(){
+    read();
+    const data = getProjectData(), x = info();
+    if(x.road){
+      const list = data.roads || [];
+      if(!list.length){ toast('لا توجد طرق مضافة بعد'); return; }
+      data.roads = list.map(r => (x.mode === 't' || r.id === x.id) ? roadWith(r, x) : r);
+      return commit(data, 'تم حفظ أبعاد الطرق ✔');
+    }
+    const z = {}, veh = $('sz-veh').style.display !== 'none';
+    const w = clamp(draft.w, 30, 100), h = clamp(draft.h, 60, x.sample && x.sample.type === 'landmark' ? 1500 : 600);
+    if(w !== undefined && (w < 100 || x.base.w)) z.w = w;
+    if(h !== undefined) z.h = h;
+    if(veh){ const vw = clamp(draft.vw, 50, 180), vh = clamp(draft.vh, 50, 180); if(vw && (vw !== 100 || x.base.vw)) z.vw = vw; if(vh && (vh !== 100 || x.base.vh)) z.vh = vh; }
+    const s = store();
+    if(x.mode === 't'){
+      s.types[x.id] = z;
+      if($('sz-clear').checked) data.items.forEach(i => { if(keyOf(i) === x.id) delete s.items[i.id]; });
+    } else s.items[x.id] = z;
+    data.sizes = s;
+    if(w !== undefined || h !== undefined) clearLayout(data, x);
+    commit(data, 'تم حفظ الحجم ✔');
+  }
+  async function reset(){
+    const x0 = info();
+    if(!await UI.confirm('استعادة الحجم الافتراضي للعنصر المختار؟')) return;
+    const data = getProjectData(), x = x0;
+    clearLayout(data, x);
+    if(x.road){
+      data.roads = (data.roads || []).map(r => (x.mode === 't' || r.id === x.id) ? Object.assign({}, r, r.orient === 'v' ? { len:220, wid:56 } : { len:100, unit:'%', wid:56 }) : r);
+    } else {
+      const s = store();
+      if(x.mode === 't'){ delete s.types[x.id]; data.items.forEach(i => { if(keyOf(i) === x.id) delete s.items[i.id]; }); }
+      else delete s.items[x.id];
+      data.sizes = s;
+    }
+    commit(data, 'تمت استعادة الحجم الافتراضي ✔');
+  }
+  function saveCol(){ const data = getProjectData(), s = store(); s.col = clamp(+$('sz-col').value, 120, 280); data.sizes = s; commit(data, 'تم حفظ عرض الصفوف ✔'); }
+  function renderAdmin(){
+    if(!ready){
+      ready = true;
+      $('sz-target').addEventListener('change', () => { target = $('sz-target').value; load(); });
+      ['sz-w','sz-h','sz-vw','sz-vh'].forEach(id => $(id).addEventListener('input', () => { read(); dirty = true; preview(); }));
+      $('sz-col').addEventListener('input', () => { $('sz-col-out').textContent = $('sz-col').value; });
+    }
+    $('sz-target').innerHTML = options();
+    $('sz-target').value = target;
+    if(!$('sz-target').value){ $('sz-target').value = 't|shop'; dirty = false; }
+    target = $('sz-target').value;
+    $('sz-col').value = store().col; $('sz-col-out').textContent = store().col;
+    if(!dirty) load(); else preview();
+  }
+  return { of, typeOf, setItem, style, apply, renderAdmin, zoom, save, reset, saveCol };
 })();
 
 /* =========================================================
    التشغيل
    ========================================================= */
-(function boot(){
-  document.getElementById('street').addEventListener('click', function(e){
-    const btn = e.target.closest('[data-shop]');
-    if(btn) handleShopClick(btn.dataset.shop);
+(async function boot(){
+  /* استرجاع أي بيانات لا توجد إلا في التخزين الموسّع */
+  const saved = await Promise.race([Store.all(), new Promise(r => setTimeout(() => r({}), 1500))]);
+  Object.keys(saved).forEach(k => {
+    let has = null; try { has = localStorage.getItem(k === 'master' ? STORE_KEY : k); } catch(e){}
+    if(has != null) return;
+    if(k === 'master') memStore = saved[k]; else window.__shopMem[k] = saved[k];
   });
+  try { if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
+  try { history.scrollRestoration = 'manual'; } catch(e){}
+  TickerAdmin.init();
+  /* النقر على أي جزء من بطاقة المحل يفتح تطبيقه */
+  document.getElementById('street').addEventListener('click', function(e){
+    const card = e.target.closest('.shop-card');
+    if(card) handleShopClick(card.dataset.itemId);
+  });
+  document.getElementById('cp-open-btn').addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openMasterLogin(); } });
   // صورة بديلة عند فشل تحميل أي صورة
   document.addEventListener('error', function(e){
     const el = e.target;
@@ -2000,7 +3877,7 @@ const Roads = (function(){
     const f = document.getElementById('app-iframe');
     if(e.data && e.data.type === 'close-shop' && f && e.source === f.contentWindow) closeAppModal();
   });
-  document.getElementById('app-close-btn').addEventListener('click', closeAppModal);
+  document.getElementById('app-close-btn').addEventListener('click', () => closeAppModal());
   document.getElementById('app-modal').addEventListener('click', function(e){ if(e.target === this) closeAppModal(); });
   document.addEventListener('keydown', function(e){
     if(e.key !== 'Escape') return;
@@ -2009,11 +3886,15 @@ const Roads = (function(){
   });
   renderStreet();
   applyTheme();
-  if(!storageOK()) document.getElementById('storage-banner').style.display = 'block';
+  Ticker.init();
+  Sound.init();
+  if(!storageOK() && !Embed.on) document.getElementById('storage-banner').style.display = 'block';
   window.addEventListener('error', function(e){ toast('⚠️ خطأ برمجي: ' + (e.message || 'غير معروف')); });
   window.addEventListener('unhandledrejection', function(e){ toast('⚠️ خطأ: ' + (e.reason && e.reason.message || e.reason || 'غير معروف')); });
   Cloud.start();
   Traffic.init();
+  Links.init();
+  Updater.start();
 })();
 </script>
 </body>
