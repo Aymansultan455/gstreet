@@ -497,6 +497,43 @@ html.embedded .neon{font-size:clamp(1.7rem,6vw,3rem)}
 .embed-note{background:#0c4a6e;border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:.82rem;font-weight:700}
 .embed-note a{color:#7dd3fc}
 @media (max-width:360px){:root{--road-w:60px;--sw:7px}.street-container{padding-left:4px;padding-right:4px}}
+
+/* ================= تحديث: أيقونة المحل بدون أزرار + نبضة الحالة ================= */
+.shop-card:focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
+.msg{position:absolute;left:4px;right:4px;bottom:7px;z-index:3;display:grid;justify-items:center;container-type:inline-size;pointer-events:none}
+.msg span{grid-area:1/1;display:flex;align-items:center;gap:5px;max-width:100%;padding:2px 9px;border-radius:20px;white-space:nowrap;
+  font-size:clamp(.52rem,8cqi,.92rem);font-weight:800;line-height:1.7;background:rgba(2,6,23,.74);color:var(--mc);border:1px solid var(--mc);animation:msgFade 2s ease-in-out infinite}
+.msg .st i{width:6px;height:6px;border-radius:50%;background:var(--mc);flex:none}
+.st-open{--mc:#4ade80}.st-paused{--mc:#fbbf24}.st-soon{--mc:#cbd5e1}
+.msg .cta{--mc:#7dd3fc;animation-delay:-1s}
+@keyframes msgFade{0%,100%{opacity:0}14%,36%{opacity:.96}50%{opacity:0}}
+.shop-card.off .msg span{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){ .msg{row-gap:3px} .msg span{grid-area:auto} }
+a.card-link{position:absolute;top:20px;left:6px;z-index:4;width:28px;height:28px;border-radius:50%;background:rgba(2,6,23,.7);display:flex;align-items:center;justify-content:center;text-decoration:none;font-size:.8rem}
+a.card-link::after{content:none}
+@media (max-width:768px){ .msg{bottom:4px;left:2px;right:2px} .msg span{padding:1px 6px;gap:3px} a.card-link{top:14px;left:3px;width:26px;height:26px} }
+
+/* ================= محلات أعلى وأسفل الشارع ================= */
+.gate{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%}
+.gate:empty{display:none}
+#gate-top{margin-bottom:16px}
+#gate-bottom{margin-top:16px}
+.gate .shop-card.gate-card{aspect-ratio:16/11;height:auto;border-color:var(--accent-gold);box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 18px rgba(245,158,11,.18);animation:cardIn .6s ease both}
+.gate .gate-card:only-child{grid-column:1/-1;width:calc(50% - 6px);justify-self:center}
+.gate-name{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:26px 8px 42px;text-align:center;font-weight:900;font-size:clamp(.78rem,3.4vw,1.15rem);line-height:1.35;
+  background:linear-gradient(transparent,rgba(0,0,0,.88));text-shadow:0 0 8px var(--accent-gold),0 1px 3px #000;overflow-wrap:anywhere}
+
+/* ================= أسماء الشوارع: سطران وروابط على أجزاء ================= */
+.road-label .rl{display:block}
+.road-label a.slink::after{content:none}
+.road-label a.slink{padding-block:4px}
+#street .road-label a.slink{pointer-events:auto}
+.rd-part{display:flex;gap:6px;align-items:center;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px 8px;margin-bottom:6px;font-size:.82rem}
+.rd-part span{flex:1;min-width:0;overflow-wrap:anywhere}
+.ord th:nth-child(6){width:136px}
+.ord-ic.dup{color:#fbbf24}
+.ord tr.fresh td{background:rgba(251,191,36,.25)!important}
+@media (prefers-reduced-motion:reduce){ .gate .gate-name{padding-bottom:74px} }
 </style>
 </head>
 <body>
@@ -528,6 +565,7 @@ html.embedded .neon{font-size:clamp(1.7rem,6vw,3rem)}
 </header>
 
 <main class="street-container" id="street">
+  <div class="gate" id="gate-top"></div>
   <div class="street-grid">
     <div class="street-column" id="right-column-items"></div>
 
@@ -540,6 +578,7 @@ html.embedded .neon{font-size:clamp(1.7rem,6vw,3rem)}
 
     <div class="street-column" id="left-column-items"></div>
   </div>
+  <div class="gate" id="gate-bottom"></div>
 </main>
 
 <footer class="footer">تصميم وتطوير: <b data-stext="footer">AS-ayman</b></footer>
@@ -690,14 +729,25 @@ html.embedded .neon{font-size:clamp(1.7rem,6vw,3rem)}
 
         <h4>🔤 اسم الشارع</h4>
         <div class="form-grid">
-          <div class="form-group"><label>الاسم (يمكن أكثر من سطر):</label><textarea data-f="name" rows="2"></textarea></div>
+          <div class="form-group"><label>السطر الأول:</label><input type="text" id="rd-l1" dir="rtl"></div><div class="form-group"><label>السطر الثاني:</label><input type="text" id="rd-l2" dir="rtl"></div>
           <div class="form-group"><label>الموضع الأفقي: <b data-v="tx"></b>%</label><input type="range" data-f="tx" min="0" max="100"></div>
           <div class="form-group"><label>الموضع الرأسي: <b data-v="ty"></b>%</label><input type="range" data-f="ty" min="0" max="100"></div>
-          <div class="form-group"><label>حجم الخط (px):</label><input type="number" data-f="fs" min="8" max="80"></div>
+          <div class="form-group"><label>حجم خط السطر الأول (px):</label><input type="number" data-f="fs" min="8" max="200"></div>
           <div class="form-group"><label>لون الخط (اختيار أو HEX):</label><div class="rd-color"><input type="color" data-f="tc"><input type="text" data-hex="tc" maxlength="7"></div></div>
           <div class="form-group"><label>محاذاة السطور:</label><select data-f="align"><option value="center">وسط</option><option value="right">يمين</option><option value="left">يسار</option></select></div>
           <div class="form-group"><label>اتجاه الكتابة:</label><select data-f="rot"><option value="h">أفقي</option><option value="down">رأسي من أعلى لأسفل</option><option value="up">رأسي من أسفل لأعلى</option></select></div>
+          <div class="form-group"><label>حجم خط السطر الثاني (px):</label><input type="number" data-f="fs2" min="8" max="200"></div>
+          <div class="form-group"><label>رابط اسم الشارع كله (اختياري):</label><input type="text" id="rd-url" dir="ltr" placeholder="https://..."></div>
         </div>
+        <h4>🔗 ربط جزء من الاسم</h4>
+        <p class="rd-hint">ظلّل الكلمة داخل أي من السطرين (أو اكتبها هنا) ثم ضع رابطها واضغط «ربط الجزء».</p>
+        <div class="form-grid">
+          <div class="form-group"><label>الجزء:</label><input type="text" id="rd-part-t"></div>
+          <div class="form-group"><label>في السطر:</label><select id="rd-part-l"><option value="0">الأول</option><option value="1">الثاني</option></select></div>
+          <div class="form-group"><label>رابط الجزء:</label><input type="text" id="rd-part-u" dir="ltr" placeholder="https://..."></div>
+        </div>
+        <div class="rd-actions" style="margin:0 0 8px"><button type="button" class="rd-btn" onclick="Roads.addPart()">➕ ربط الجزء</button></div>
+        <div id="rd-parts"></div>
         <div class="rd-actions">
           <button class="btn-action-cp" onclick="Roads.save()">حفظ الشارع 💾</button>
           <button class="btn-action-cp btn-warning-cp" onclick="Roads.saveAndView()">حفظ وعرض في الشارع 👁</button>
@@ -725,10 +775,31 @@ html.embedded .neon{font-size:clamp(1.7rem,6vw,3rem)}
           </div>
         </div>
         <div class="form-group"><label>وصف المحل:</label><input type="text" id="new-shop-desc" placeholder="الوصف المختصر..."></div>
-        <div class="form-group"><label>نص زر الدخول:</label><input type="text" id="new-shop-btn" value="استكشف 🔍"></div>
+        <div class="form-group" style="display:none"><label>نص زر الدخول:</label><input type="text" id="new-shop-btn" value="استكشف 🔍"></div>
         <div class="form-group"><label>رابط خارجي (اختياري):</label><input type="text" id="new-shop-link" placeholder="https://..."></div>
       </div>
       <button class="btn-action-cp" onclick="addNewShop()">إضافة المحل 🚀</button>
+    </div>
+
+    <div class="cp-section" id="gt-section">
+      <h3>🏛️ محلات أعلى وأسفل الشارع</h3>
+      <p class="rd-hint">محلان متجاوران فوق الشارع ومحلان تحته. اختر محلاً موجوداً (يبقى أيضاً في مكانه) أو أنشئ محلاً مستقلاً. المكان الفارغ لا يظهر للزوار.</p>
+      <div class="form-grid">
+        <div class="form-group"><label>المكان:</label><select id="gt-pos"><option value="top:0">أعلى الشارع — يمين</option><option value="top:1">أعلى الشارع — يسار</option><option value="bottom:0">أسفل الشارع — يمين</option><option value="bottom:1">أسفل الشارع — يسار</option></select></div>
+        <div class="form-group"><label>المحل:</label><select id="gt-src"></select></div>
+      </div>
+      <div id="gt-own">
+        <div class="form-grid">
+          <div class="form-group"><label>اسم المحل:</label><input type="text" id="gt-name"></div>
+          <div class="form-group"><label>صورة البنر:</label><div style="display:flex;gap:6px"><input type="text" id="gt-banner"><input type="file" accept="image/*" id="gt-file" style="display:none" onchange="convertImageToURL(event,'gt-banner')"><button type="button" class="btn-action-cp" style="padding:6px 12px;font-size:.75rem" onclick="document.getElementById('gt-file').click()">📁 / 📷</button></div></div>
+          <div class="form-group"><label>الحالة:</label><select id="gt-status"><option value="active">مفتوح</option><option value="paused">صيانة</option></select></div>
+          <div class="form-group"><label>رابط خارجي (اختياري):</label><input type="text" id="gt-link" dir="ltr" placeholder="https://..."></div>
+          <div class="form-group"><label>كلمة السر الخاصة:</label><input type="text" id="gt-pass"></div>
+          <div class="form-group"><label>رسالة الصيانة:</label><input type="text" id="gt-msg"></div>
+        </div>
+      </div>
+      <div class="rd-actions"><button type="button" class="btn-action-cp" onclick="Gates.save()">حفظ المكان 💾</button><button type="button" class="btn-action-cp btn-danger-cp" onclick="Gates.clear()">تفريغ المكان</button></div>
+      <div class="rd-list" id="gt-list"></div>
     </div>
 
     <div class="cp-section">
@@ -865,7 +936,7 @@ html.embedded .neon{font-size:clamp(1.7rem,6vw,3rem)}
           </div>
         </div>
         <div class="form-group"><label>وصف المحل:</label><input type="text" id="edit-shop-desc"></div>
-        <div class="form-group"><label>نص زر الدخول:</label><input type="text" id="edit-shop-btn"></div>
+        <div class="form-group" style="display:none"><label>نص زر الدخول:</label><input type="text" id="edit-shop-btn"></div>
         <div class="form-group"><label>رابط خارجي:</label><input type="text" id="edit-shop-link"></div>
         <div class="form-group"><label>كلمة السر الخاصة:</label><input type="text" id="edit-shop-pass"></div>
         <div class="form-group"><label>الحالة:</label><select id="edit-shop-status"><option value="active">يعمل</option><option value="paused">صيانة</option></select></div>
@@ -1568,7 +1639,7 @@ const LinksAdmin = (function(){
     add('العناوين', 'hero-sub', 'السطر التعريفي تحت العنوان'); add('العناوين', 'footer', 'توقيع أسفل الصفحة');
     d.items.forEach(i => {
       const side = i.side === 'right' ? 'يمين' : 'يسار';
-      if(i.type === 'shop') add('أزرار المحلات', 'shop:' + i.id + ':btn', side + ' — ' + short(i.name) + ' (نص الزر: ' + short(i.btnText || 'استكشف') + ')');
+      if(i.type === 'shop') add('أيقونة رابط 🔗 على المحل', 'shop:' + i.id + ':btn', side + ' — ' + short(i.name));
       else if(i.type === 'divider'){
         add('الفواصل', 'div:' + i.id + ':title', side + ' — عنوان: ' + short(i.title));
         add('الفواصل', 'div:' + i.id + ':ticker', side + ' — الشريط: ' + short(i.ticker || i.title));
@@ -2257,21 +2328,18 @@ function applyTheme(){
 }
 
 /* ---------- رسم الشارع ---------- */
-function shopCardHTML(item, i){
-  const open = item.status === 'active';
-  const soon = isSlot(item);
-  return `<div class="shop-card" data-item-id="${esc(item.id)}" style="--i:${i % 8}">
+function shopCardHTML(item, i, gate){
+  const soon = isSlot(item), open = item.status === 'active';
+  const state = soon ? ['st-soon','قريباً'] : (open ? ['st-open','مفتوح'] : ['st-paused','صيانة']);
+  const key = 'shop:' + item.id + ':btn';
+  return `<div class="shop-card${gate ? ' gate-card' : ''}" ${gate ? 'data-gate-id' : 'data-item-id'}="${esc(item.id)}" style="--i:${i % 8}" role="button" tabindex="0" aria-label="فتح ${esc(item.name)} — ${state[1]}">
     <div class="awning"></div>
     <div class="shop-banner-box">
       <img src="${esc(item.banner || FALLBACK_IMG)}" alt="${esc(item.name)}" loading="lazy">
     </div>
-    <div class="shop-foot">
-    <span class="shop-status-badge ${soon ? 'badge-soon' : (open ? 'badge-active' : 'badge-paused')}">${soon ? 'قريباً' : (open ? 'مفتوح' : 'صيانة')}</span>
-    <button type="button" class="btn-enter-shop" data-shop="${esc(item.id)}" aria-label="فتح ${esc(item.name)}">
-      <span>${Links.wrap('shop:' + item.id + ':btn', esc(item.btnText || 'استكشف 🔍'))}</span>
-      <span class="desc-sub">${esc(item.desc || '')}</span>
-    </button>
-    </div>
+    ${gate ? '<div class="gate-name">' + esc(item.name) + '</div>' : ''}
+    <div class="msg" aria-hidden="true"><span class="st ${state[0]}"><i></i>${state[1]}</span><span class="cta">انقر هنا للدخول</span></div>
+    ${Links.get(key) ? Links.wrap(key, '🔗', 'class="card-link" aria-label="رابط ' + esc(item.name) + '"') : ''}
   </div>`;
 }
 /* حركة متصلة من اليسار إلى اليمين: نصفان متطابقان فلا يظهر فراغ عند إعادة الدورة */
@@ -2321,16 +2389,136 @@ function renderStreet(){
   Sizes.apply();
   Roads.render();
   Landmarks.watch();
+  Gates.render();
+  if(cardIO){ cardIO.disconnect(); document.querySelectorAll('#street .shop-card').forEach(c => cardIO.observe(c)); }
   const gridEl = document.querySelector('.street-grid');
   if(renderedOnce) gridEl.classList.add('no-anim');
   renderedOnce = true;
 
-  const shops = data.items.filter(i => i.type === 'shop' && !isSlot(i));
+  const shops = data.items.filter(i => i.type === 'shop' && !isSlot(i)).concat(gateList(data).filter(x => x.own).map(x => x.shop));
   const open = shops.filter(s => s.status === 'active').length;
   document.getElementById('nav-open-count').textContent = open + ' محل مفتوح الآن';
 
   Ticker.refresh();
 }
+
+/* =========================================================
+   محلان أعلى الشارع ومحلان أسفله — data.gates { top:[,], bottom:[,] }
+   كل مكان: { ref:معرّف محل موجود } أو محل مستقل كامل
+   ========================================================= */
+function gateList(data){
+  const g = data.gates || {}, out = [];
+  ['top','bottom'].forEach(z => [0,1].forEach(n => {
+    const c = (g[z] || [])[n]; if(!c) return;
+    const shop = c.ref ? data.items.find(i => i.id === c.ref && i.type === 'shop') : c;
+    if(shop) out.push({ zone:z, n, shop, own:!c.ref });
+  }));
+  return out;
+}
+function findShop(data, id){
+  return data.items.find(i => i.id === id) || (gateList(data).find(x => x.own && x.shop.id === id) || {}).shop;
+}
+
+const Gates = (function(){
+  const $ = id => document.getElementById(id);
+  let ready = false;
+  function render(){
+    const list = gateList(getProjectData());
+    ['top','bottom'].forEach(z => $('gate-' + z).innerHTML = list.filter(x => x.zone === z).map(x => shopCardHTML(x.shop, x.n, true)).join(''));
+  }
+  const cell = data => { const [z, n] = $('gt-pos').value.split(':'); return { z, n:+n, c:((data.gates || {})[z] || [])[+n] || null }; };
+  function fill(){
+    const c = cell(getProjectData()).c, own = c && !c.ref ? c : {};
+    $('gt-src').value = c ? (c.ref || 'own') : '';
+    $('gt-name').value = own.name || ''; $('gt-banner').value = own.banner || ''; $('gt-status').value = own.status || 'active';
+    $('gt-link').value = own.link || ''; $('gt-pass').value = own.pass || 'imo'; $('gt-msg').value = own.pauseMsg || 'المحل مغلق للصيانة';
+    toggle();
+  }
+  function toggle(){ $('gt-own').style.display = $('gt-src').value === 'own' ? '' : 'none'; }
+  function renderAdmin(){
+    if(!ready){
+      ready = true;
+      $('gt-pos').addEventListener('change', fill);
+      $('gt-src').addEventListener('change', toggle);
+      $('gt-list').addEventListener('click', e => { const m = e.target.closest('[data-move]'); if(m) return move(+m.dataset.i, +m.dataset.move); const b = e.target.closest('[data-p]'); if(b){ $('gt-pos').value = b.dataset.p; fill(); $('gt-pos').scrollIntoView({ block:'center' }); } });
+    }
+    const data = getProjectData();
+    $('gt-src').innerHTML = '<option value="">— فارغ —</option><option value="own">➕ محل مستقل جديد</option>' +
+      data.items.filter(i => i.type === 'shop' && !isSlot(i)).map(i => '<option value="' + esc(i.id) + '">' + esc(i.name) + '</option>').join('');
+    fill();
+    const list = gateList(data);
+    $('gt-list').innerHTML = Array.from($('gt-pos').options).map(o => {
+      const x = list.find(i => i.zone + ':' + i.n === o.value);
+      return '<div class="rd-item"><div class="rd-info">' + esc(o.textContent) + '<small>' + (x ? esc(x.shop.name) + (x.own ? ' · محل مستقل' : '') : 'فارغ') + '</small></div><button type="button" class="rd-btn" data-i="' + o.index + '" data-move="-1" aria-label="نقل لأعلى">⬆</button><button type="button" class="rd-btn" data-i="' + o.index + '" data-move="1" aria-label="نقل لأسفل">⬇</button><button type="button" class="rd-btn" data-p="' + o.value + '">تعديل ✏️</button></div>';
+    }).join('');
+  }
+  function write(value, msg){
+    const data = getProjectData(), { z, n } = cell(data);
+    data.gates = Object.assign({ top:[null,null], bottom:[null,null] }, data.gates);
+    data.gates[z] = [data.gates[z][0] || null, data.gates[z][1] || null]; data.gates[z][n] = value;
+    saveProjectData(data); setupMasterCPView();
+    toast(Cloud.isReady() ? msg : '⚠️ حُفظ على هذا الجهاز فقط — السحابة غير متصلة');
+  }
+  function move(i, by){
+    const j = i + by; if(j < 0 || j > 3) return;
+    const data = getProjectData(), g = data.gates || {}, all = [0,1].map(n => (g.top || [])[n] || null).concat([0,1].map(n => (g.bottom || [])[n] || null));
+    [all[i], all[j]] = [all[j], all[i]];
+    data.gates = { top:all.slice(0,2), bottom:all.slice(2) };
+    saveProjectData(data); renderAdmin(); toast('تم تغيير الترتيب ✔');
+  }
+  async function save(){
+    const src = $('gt-src').value, old = cell(getProjectData()).c;
+    if(!src) return clear();
+    if(old && !old.ref && src !== 'own' && !await UI.confirm('سيُستبدل المحل المستقل «' + old.name + '» في هذا المكان. متابعة؟')) return;
+    if(src !== 'own') return write({ ref:src }, 'تم إدراج المحل ✔');
+    const name = $('gt-name').value.trim(), raw = $('gt-link').value.trim(), link = Links.normalize(raw);
+    if(!name){ UI.alert('يرجى كتابة اسم المحل!'); return; }
+    if(raw && !link){ UI.alert('الرابط الخارجي غير صحيح. مثال: https://example.com'); return; }
+    write(Object.assign({ desc:'محل تجاري متميز', btnText:'استكشف 🔍' }, old && !old.ref ? old : {}, {
+      type:'shop', id:old && !old.ref ? old.id : 'gate_' + Date.now().toString(36), side:'right', name, banner:$('gt-banner').value.trim(),
+      status:$('gt-status').value, link, pass:$('gt-pass').value, pauseMsg:$('gt-msg').value }), 'تم حفظ المحل ✔');
+  }
+  async function clear(){
+    if(!cell(getProjectData()).c) return;
+    if(!await UI.confirm('تفريغ هذا المكان؟')) return;
+    write(null, 'تم تفريغ المكان ✔');
+  }
+  return { render, renderAdmin, save, clear };
+})();
+
+/* نسخ المحل أسفل الأصل مباشرة: معرّف جديد، دون كلمة السر، ودون حذف أي عنصر آخر */
+let lastDup = 0;
+function duplicateItem(itemId){
+  if(Date.now() - lastDup < 1200) return;   // نقرة مزدوجة بالخطأ
+  const data = getProjectData(), at = data.items.findIndex(i => i.id === itemId); if(at < 0) return;
+  const src = data.items[at]; if(src.type !== 'shop') return;
+  lastDup = Date.now();
+  const copy = JSON.parse(JSON.stringify(src)), slot = isSlot(src), stamp = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  copy.id = slot ? 'slot_' + (src.side === 'right' ? 'r' : 'l') + 'c' + stamp : 'shop_' + stamp;
+  copy.pass = '';   // النسخة تُدار بكلمة سر المدير حتى تُحدَّد لها كلمة خاصة
+  if(!slot){
+    const base = copy.name.replace(/ \(نسخة( \d+)?\)$/, ''), used = new Set(data.items.map(i => i.name));
+    let n = 1; do { copy.name = base + (n === 1 ? ' (نسخة)' : ' (نسخة ' + n + ')'); n++; } while(used.has(copy.name));
+  }
+  data.items.splice(at + 1, 0, copy);
+  const sz = data.sizes && data.sizes.items && data.sizes.items[src.id];
+  if(sz) data.sizes.items[copy.id] = Object.assign({}, sz);
+  const head = 'shop:' + src.id + ':';
+  Object.keys(data.links || {}).forEach(k => { if(k.indexOf(head) === 0) data.links['shop:' + copy.id + ':' + k.slice(head.length)] = Object.assign({}, data.links[k]); });
+  const app = shopAppData(src.id);
+  if(app){ const key = 'shop_app_data_' + copy.id; window.__shopMem[key] = app; Store.local(key, app); Cloud.push(key, app); }
+  saveProjectData(data); setupMasterCPView();
+  const row = document.getElementById('row-' + copy.id);
+  if(row){ row.classList.add('fresh'); row.scrollIntoView({ block:'center' }); setTimeout(() => row.classList.remove('fresh'), 2500); }
+  toast('✔ تم نسخ المحل أسفل الأصل — محلات الصف الآن: ' + data.items.filter(i => i.type === 'shop' && i.side === src.side).length);
+}
+function shopAppData(id){
+  const key = 'shop_app_data_' + id;
+  if(window.__shopMem[key] != null) return window.__shopMem[key];
+  try { return localStorage.getItem(key); } catch(e){ return null; }
+}
+/* إيقاف نبضة الحالة للمحلات خارج الشاشة */
+const cardIO = window.IntersectionObserver ? new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('off', !e.isIntersecting)), { rootMargin:'80px' }) : null;
 
 /* ---------- فتح تطبيق المحل ---------- */
 function buildShopApp(shop){
@@ -2346,7 +2534,7 @@ function buildShopApp(shop){
 
 function handleShopClick(shopId){
   const data = getProjectData();
-  const shop = data.items.find(i => i.id === shopId);
+  const shop = findShop(data, shopId);
   if(!shop) return;
   if(shop.status === 'paused'){ UI.alert('⚠️ ' + shop.name + ':\n\n' + (shop.pauseMsg || 'المحل مغلق حالياً')); return; }
   if(shop.link && shop.link.trim() !== ''){ window.open(Links.normalize(shop.link) || shop.link, '_blank', 'noopener'); return; }
@@ -2399,6 +2587,7 @@ function setupMasterCPView(){
   renderItemsTable();
   Roads.renderList();
   LinksAdmin.render();
+  Gates.renderAdmin();
   Sound.loadAdmin();
   TickerAdmin.load();
 }
@@ -2409,6 +2598,7 @@ function itemName(it){
   return it.title;
 }
 const ICON_EDIT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+const ICON_DUP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 9h11v11H9zM5 15H4V4h11v1"/></svg>';
 const ICON_DEL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 function renderItemsTable(){
   const data = getProjectData();
@@ -2424,7 +2614,7 @@ function renderItemsTable(){
       '<td data-l="الصف">' + (side === 'right' ? 'اليمين' : 'الشمال') + '</td>' +
       '<td data-l="السر"><code>' + (isShop ? esc(item.pass) : '-') + '</code></td>' +
       '<td><div class="ord-btns">' + btn('', 'لأعلى', 'moveItem(' + index + ',-1)', '⬆') + btn('', 'لأسفل', 'moveItem(' + index + ',1)', '⬇') + '</div></td>' +
-      '<td><div class="ord-btns">' + btn('edit', 'تعديل', "openEditItem('" + id + "')", ICON_EDIT) + btn('del', 'حذف', "deleteItem('" + id + "')", ICON_DEL) +
+      '<td><div class="ord-btns">' + btn('edit', 'تعديل', "openEditItem('" + id + "')", ICON_EDIT) + (isShop ? btn('dup', 'نسخ المحل', "duplicateItem('" + id + "')", ICON_DUP) : '') + btn('del', 'حذف', "deleteItem('" + id + "')", ICON_DEL) +
         btn('', 'عرض في الشارع', "viewItem('" + id + "')", '👁') + '</div></td></tr>';
   });
   document.getElementById('cp-items-right').innerHTML = rows.right;
@@ -2658,7 +2848,7 @@ const Cloud = (function(){
       Store.put('master', value); Store.local(STORE_KEY, value);
       renderStreet(); applyTheme();
       const cp = document.getElementById('master-cp-modal');
-      if(cp && cp.style.display === 'flex'){ renderItemsTable(); Roads.renderList(); TickerAdmin.load(); LinksAdmin.render(); }
+      if(cp && cp.style.display === 'flex'){ renderItemsTable(); Roads.renderList(); TickerAdmin.load(); LinksAdmin.render(); Gates.renderAdmin(); }
       Sound.sync();
     } else if(key.indexOf(SHOP_P) === 0){
       window.__shopMem[key] = value;
@@ -2923,7 +3113,7 @@ const Roads = (function(){
   const $ = id => document.getElementById(id);
   const HEX = /^#[0-9a-f]{6}$/i;
   const DEF = { name:'', side:'both', after:'', idx:4, orient:'h', len:100, unit:'%', wid:56, color:'#1f2937', lined:1,
-    hpos:50, mt:0, mb:0, tx:50, ty:50, fs:16, tc:'#ffffff', align:'center', rot:'h' };
+    hpos:50, mt:0, mb:0, tx:50, ty:50, fs:16, fs2:0, tc:'#ffffff', align:'center', rot:'h', parts:[] };
   let draft = null, observed = false, queued = false;
 
   const num = (v, d, a, b) => { v = parseFloat(v); return isNaN(v) ? d : Math.max(a, Math.min(b, v)); };
@@ -2938,7 +3128,8 @@ const Roads = (function(){
     o.wid = num(o.wid, 56, 12, 600);
     o.hpos = num(o.hpos, 50, 0, 100); o.tx = num(o.tx, 50, 0, 100); o.ty = num(o.ty, 50, 0, 100);
     o.mt = num(o.mt, 0, -12, 600); o.mb = num(o.mb, 0, -12, 600);
-    o.fs = num(o.fs, 16, 8, 80); o.idx = num(o.idx, 0, 0, 100000);
+    o.fs = num(o.fs, 16, 8, 200); o.fs2 = num(o.fs2 || o.fs, o.fs, 8, 200);
+    o.parts = (Array.isArray(o.parts) ? o.parts : []).filter(p => p && p.t && p.u).map(p => ({ t:String(p.t), u:String(p.u), l:p.l === 1 ? 1 : 0, s:p.s >= 0 ? +p.s : -1 })); o.idx = num(o.idx, 0, 0, 100000);
     o.color = HEX.test(o.color) ? o.color : DEF.color;
     o.tc = HEX.test(o.tc) ? o.tc : DEF.tc;
     o.lined = Number(o.lined) ? 1 : 0;
@@ -2955,15 +3146,44 @@ const Roads = (function(){
       : 'width:' + r.wid + 'px;max-width:100%;height:' + r.len + 'px;margin-left:calc((100% - min(100%,' + r.wid + 'px)) * ' + (r.hpos/100) + ')';
     const rot = r.rot === 'h' ? '' : ' ' + r.rot;
     return '<div class="road-strip ' + r.orient + (r.lined ? ' lined' : '') + '" style="--rc:' + r.color + ';direction:ltr;' + size + '">' +
-      (r.name.trim() ? Links.wrap('road:' + r.id, esc(r.name), 'class="road-label' + rot + '" dir="rtl" data-fs="' + r.fs + '" style="color:' + r.tc + ';text-align:' + r.align +
-        ';left:' + r.tx + '%;top:' + r.ty + '%;translate:-' + r.tx + '% -' + r.ty + '%;font-size:' + r.fs + 'px"') : '') + '</div>';
+      (r.name.trim() ? '<span class="road-label' + rot + '" dir="rtl" data-lk="' + esc('road:' + r.id) + '" style="color:' + r.tc + ';text-align:' + r.align +
+        ';left:' + r.tx + '%;top:' + r.ty + '%;translate:-' + r.tx + '% -' + r.ty + '%">' + nameHTML(r) + '</span>' : '') + '</div>';
   }
-  /* يصغّر الخط تلقائياً إذا كان الاسم أكبر من الشارع (شاشات الموبايل) */
+  /* كل سطر بحجمه، والأجزاء المرتبطة روابط مستقلة، والباقي يأخذ رابط الاسم كله إن وُجد */
+  function nameHTML(r){
+    const whole = r._url !== undefined ? (Links.normalize(r._url) ? { u:Links.normalize(r._url), t:'new' } : null) : Links.get('road:' + r.id);
+    const link = (u, key, t, mode) => '<a class="slink" data-lk="' + esc(key) + '" data-lt="' + mode + '" href="' + esc(u) + '"' + (u[0] === '#' ? '' : ' target="_blank" rel="noopener noreferrer"') + '>' + esc(t) + '</a>';
+    const plain = t => !t ? '' : (whole && t.trim() ? link(whole.u, 'road:' + r.id, t, whole.t) : esc(t));
+    return r.name.split('\n').map((line, n) => {
+      if(!line.trim()) return '';
+      const marks = [];
+      r.parts.forEach(p => {
+        const u = Links.normalize(p.u); if(!u || (p.l !== undefined && p.l !== n)) return;
+        let at = p.s >= 0 && line.substr(p.s, p.t.length) === p.t ? p.s : line.indexOf(p.t);
+        while(at >= 0 && marks.some(m => at < m.e && at + p.t.length > m.s)) at = line.indexOf(p.t, at + 1);
+        if(at >= 0) marks.push({ s:at, e:at + p.t.length, u });
+      });
+      marks.sort((a, b) => a.s - b.s);
+      let h = '', pos = 0;
+      marks.forEach(m => { h += plain(line.slice(pos, m.s)) + link(m.u, 'road:' + r.id, line.slice(m.s, m.e), 'new'); pos = m.e; });
+      h += plain(line.slice(pos));
+      const size = n ? r.fs2 : r.fs;
+      return '<span class="rl" data-fs="' + size + '" style="font-size:' + size + 'px">' + (h || '&nbsp;') + '</span>';
+    }).join('');
+  }
+  /* الخط يبقى بالحجم المختار والشارع هو الذي يكبر؛ لا يصغر الخط إلا إذا كان أعرض من الشاشة */
   function fit(root){
-    root.querySelectorAll('.road-label').forEach(el => {
-      const p = el.parentNode; let s = +el.dataset.fs;
-      el.style.fontSize = s + 'px';
-      while(s > 7 && (el.offsetWidth > p.clientWidth || el.offsetHeight > p.clientHeight)) el.style.fontSize = (--s) + 'px';
+    root.querySelectorAll('.road-strip').forEach(p => {
+      const el = p.querySelector('.road-label'); if(!el) return;
+      if(p.dataset.w === undefined){ p.dataset.w = p.style.width; p.dataset.h = p.style.height; }
+      p.style.width = p.dataset.w; p.style.height = p.dataset.h;
+      const lines = Array.from(el.querySelectorAll('.rl'));
+      lines.forEach(l => l.style.fontSize = l.dataset.fs + 'px');
+      const room = () => p.parentNode.clientWidth || p.clientWidth;
+      let k = 1;
+      while(k > .1 && el.offsetWidth + 6 > room()){ k -= .04; lines.forEach(l => l.style.fontSize = Math.max(7, l.dataset.fs * k) + 'px'); }
+      if(el.offsetWidth + 6 > p.clientWidth) p.style.width = (el.offsetWidth + 6) + 'px';
+      if(el.offsetHeight + 8 > p.clientHeight) p.style.height = (el.offsetHeight + 8 + p.offsetHeight - p.clientHeight) + 'px';
     });
   }
 
@@ -3015,6 +3235,10 @@ const Roads = (function(){
   /* يساوي ارتفاع الفاصل العرضي في الصفين ثم يرسمه فوق عرض الشارع كله */
   function layout(){
     const grid = document.querySelector('.street-grid');
+    fit(grid);
+    grid.querySelectorAll('.road-cross.base').forEach(c => {
+      grid.querySelectorAll('[data-slot="' + c.dataset.cross + '"]').forEach(x => x.style.height = c.firstElementChild.offsetHeight + 'px');
+    });
     const crosses = Array.from(grid.querySelectorAll('.road-cross.base'));
     const pairs = crosses.map(c => ({ c, s:Array.from(grid.querySelectorAll('[data-slot="' + c.dataset.cross + '"]')) })).filter(p => p.s.length === 2);
     pairs.forEach(p => p.s.forEach(s => s.style.marginTop = p.c.dataset.mt + 'px'));
@@ -3034,7 +3258,6 @@ const Roads = (function(){
       if(p.w) p.w.style.top = p.s[0].offsetTop + 'px';
       else grid.querySelectorAll('[data-cross="' + p.c.dataset.cross + '"]').forEach(c => c.style.top = p.s[0].offsetTop + 'px');
     });
-    fit(grid);
   }
 
   /* ---------- لوحة التحكم ---------- */
@@ -3091,11 +3314,48 @@ const Roads = (function(){
       const s = stage.firstChild;
       const own = r.orient === 'h' ? (r.unit === '%' ? w * r.len / 100 : r.len) : r.wid;
       s.style.width = Math.min(own, w, stage.clientWidth - 22) + 'px'; s.style.margin = '0 auto';
+      delete s.dataset.w;
       fit(stage);
     }
   }
+  function renderParts(){
+    $('rd-parts').innerHTML = draft.parts.map((p, i) => '<div class="rd-part"><span><b>' + esc(p.t) + '</b> · السطر ' + (p.l ? 'الثاني' : 'الأول') + '<br><small dir="ltr">' + esc(p.u) + '</small></span><button type="button" class="rd-btn red" data-part="' + i + '" aria-label="إزالة رابط الجزء">🗑️</button></div>').join('');
+  }
+  let picked = -1;
+  function addPart(){
+    if(!draft) return;
+    const raw = $('rd-part-t').value, t = raw.trim(), u = Links.normalize($('rd-part-u').value), l = +$('rd-part-l').value;
+    const line = draft.name.split('\n')[l] || '';
+    if(!t || line.indexOf(t) < 0){ UI.alert('الجزء يجب أن يكون مكتوباً كما هو داخل السطر المختار'); return; }
+    if(!u){ UI.alert('اكتب رابطاً صحيحاً، مثال: https://example.com'); return; }
+    const s = picked >= 0 && line.substr(picked, t.length) === t ? picked : line.indexOf(t);
+    draft.parts = draft.parts.filter(p => !(p.l === l && s < p.s + p.t.length && s + t.length > p.s)).concat({ t, u, l, s });
+    $('rd-part-t').value = ''; $('rd-part-u').value = ''; picked = -1; renderParts(); preview();
+  }
+  $('rd-parts').addEventListener('click', e => {
+    const b = e.target.closest('[data-part]'); if(!b || !draft) return;
+    draft.parts.splice(+b.dataset.part, 1); renderParts(); preview();
+  });
+  $('rd-url').addEventListener('input', () => { if(draft){ draft._url = $('rd-url').value; preview(); } });
+  const boxes = [$('rd-l1'), $('rd-l2')];
+  function fillLines(){ const a = draft.name.split('\n'); boxes[0].value = a[0] || ''; boxes[1].value = a[1] || ''; }
+  boxes.forEach((box, n) => {
+    box.addEventListener('input', () => {
+      if(!draft) return;
+      const rest = draft.name.split('\n').slice(2), a = [boxes[0].value, boxes[1].value].concat(rest);
+      while(a.length && !a[a.length - 1]) a.pop();
+      draft.name = a.join('\n'); preview();
+    });
+    ['select','mouseup','keyup','touchend'].forEach(t => box.addEventListener(t, () => {
+      const chosen = box.value.slice(box.selectionStart, box.selectionEnd);
+      if(chosen.trim()){ $('rd-part-t').value = chosen.trim(); $('rd-part-l').value = n; picked = box.selectionStart + chosen.length - chosen.trimStart().length; }
+    }));
+  });
   function open(r){
     draft = clean(r);
+    const saved = (getProjectData().links || {})['road:' + draft.id];
+    draft._url = saved ? saved.u : '';
+    $('rd-url').value = draft._url; $('rd-part-t').value = ''; $('rd-part-u').value = ''; fillLines(); renderParts();
     $('rd-editor').style.display = 'block';
     fillAfter(); syncForm(); renderList();
     $('rd-editor').scrollIntoView({behavior:'smooth', block:'start'});
@@ -3108,12 +3368,17 @@ const Roads = (function(){
   function cancel(){ draft = null; $('rd-editor').style.display = 'none'; renderList(); }
   function save(){
     if(!draft) return false;
-    const r = clean(draft);
+    const r = clean(draft), raw = String(draft._url || '').trim(), url = Links.normalize(raw);
+    if(raw && !url){ UI.alert('رابط اسم الشارع غير صحيح'); return false; }
+    delete r._url;
     mutate(data => {
+      const key = 'road:' + r.id, links = Object.assign({}, data.links);
+      if(url) links[key] = { u:url, t:(links[key] || {}).t || 'new' }; else delete links[key];
+      data.links = links;
       const i = data.roads.findIndex(x => x.id === r.id);
       if(i < 0) data.roads.push(r); else data.roads[i] = r;
     }, 'تم حفظ الشارع ✔');
-    draft = r; syncForm(); renderList();
+    draft = Object.assign({}, r, { _url:url }); $('rd-url').value = url; syncForm(); renderList();
     return true;
   }
   function view(id){
@@ -3140,7 +3405,8 @@ const Roads = (function(){
     const id = b.dataset.id, a = b.dataset.a, r = list().find(x => x.id === id); if(!r) return;
     if(a === 'edit') open(r);
     else if(a === 'view') view(id);
-    else if(a === 'copy') mutate(d => d.roads.push(Object.assign({}, r, { id:uid(), name:r.name + ' (نسخة)' })), 'تم نسخ الشارع ✔');
+    else if(a === 'copy') mutate(d => { const id2 = uid(); d.roads.push(Object.assign({}, r, { id:id2, name:r.name + ' (نسخة)' }));
+      if(d.links && d.links['road:' + id]) d.links['road:' + id2] = Object.assign({}, d.links['road:' + id]); }, 'تم نسخ الشارع ✔');
     else if(a === 'del'){
       if(!await UI.confirm('حذف الشارع «' + (r.name || 'بدون اسم') + '»؟')) return;
       if(draft && draft.id === id) cancel();
@@ -3201,7 +3467,7 @@ const Roads = (function(){
   $('rd-stage').addEventListener('pointermove', e => { if(drag) moveName(e); });
   ['pointerup','pointercancel'].forEach(t => $('rd-stage').addEventListener(t, () => drag = false));
 
-  return { render, renderList, relayout:schedule, add, save, saveAndView, cancel, savePreset, strip:r => stripHTML(clean(r)) };
+  return { render, renderList, relayout:schedule, addPart, add, save, saveAndView, cancel, savePreset, strip:r => stripHTML(clean(r)) };
 })();
 
 /* =========================================================
@@ -3864,7 +4130,10 @@ const Sizes = (function(){
   /* النقر على أي جزء من بطاقة المحل يفتح تطبيقه */
   document.getElementById('street').addEventListener('click', function(e){
     const card = e.target.closest('.shop-card');
-    if(card) handleShopClick(card.dataset.itemId);
+    if(card) handleShopClick(card.dataset.itemId || card.dataset.gateId);
+  });
+  document.getElementById('street').addEventListener('keydown', function(e){
+    if((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('shop-card')){ e.preventDefault(); e.target.click(); }
   });
   document.getElementById('cp-open-btn').addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openMasterLogin(); } });
   // صورة بديلة عند فشل تحميل أي صورة
